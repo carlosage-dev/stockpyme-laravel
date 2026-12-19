@@ -7,8 +7,10 @@ use App\Http\Controllers\InicioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MovimientoController;
 use App\Http\Controllers\PedidoClienteController;
+use App\Http\Controllers\PedidoProveedorController;
 use App\Http\Controllers\PresupuestoController;
 use App\Http\Controllers\ProductoController;
+use App\Http\Controllers\ProveedorController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
 
@@ -78,6 +80,22 @@ Route::middleware('auth')->group(function () {
         Route::post('/importar/confirmar', [ImportarController::class, 'confirmar'])->name('importar.confirmar');
         Route::post('/importar/volver', [ImportarController::class, 'volver'])->name('importar.volver');
         Route::post('/importar/cancelar', [ImportarController::class, 'cancelar'])->name('importar.cancelar');
+
+        // Compras: proveedores y pedidos a proveedor (/compras, {compra} = el id del pedido)
+        // parameters(): Laravel saca el nombre de {proveedor} quitando la "s" en inglés ("proveedore"): se lo decimos nosotros
+        Route::resource('proveedores', ProveedorController::class)->parameters(['proveedores' => 'proveedor']);
+        Route::get('/proveedores/{proveedor}/borrar', [ProveedorController::class, 'confirmarBorrado'])->name('proveedores.borrar');
+
+        Route::resource('compras', PedidoProveedorController::class);
+        Route::get('/compras/{compra}/borrar', [PedidoProveedorController::class, 'confirmarBorrado'])->name('compras.borrar');
+        Route::post('/compras/{compra}/enviar', [PedidoProveedorController::class, 'enviar'])->name('compras.enviar');
+        Route::get('/compras/{compra}/recibir', [PedidoProveedorController::class, 'recibir'])->name('compras.recibir');
+        Route::post('/compras/{compra}/recibir', [PedidoProveedorController::class, 'registrarRecepcion']);
+        Route::get('/compras/{compra}/cancelar', [PedidoProveedorController::class, 'confirmarCancelacion'])->name('compras.cancelar');
+        Route::post('/compras/{compra}/cancelar', [PedidoProveedorController::class, 'cancelar']);
+        Route::get('/compras/{compra}/cerrar', [PedidoProveedorController::class, 'confirmarCierre'])->name('compras.cerrar');
+        Route::post('/compras/{compra}/cerrar', [PedidoProveedorController::class, 'cerrar']);
+        Route::get('/compras/{compra}/pdf', [PedidoProveedorController::class, 'pdf'])->name('compras.pdf');
 
         Route::resource('usuarios', UsuarioController::class)->except('show');
         Route::get('/usuarios/{usuario}/borrar', [UsuarioController::class, 'confirmarBorrado'])->name('usuarios.borrar');

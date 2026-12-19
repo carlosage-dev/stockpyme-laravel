@@ -28,18 +28,36 @@ class ProductoController extends Controller
             ->get();
 
         // Pestañas de categorías: cuántos productos de la búsqueda hay en cada una
-        $categorias = Categoria::withCount(['productos' => fn ($q) => $q->buscar($buscar)])
-            ->orderBy('nombre')
-            ->get();
+        // cuantosPorCategoria = [id_categoria => cuántos], como en las pestañas de presupuestos
+        $categorias = Categoria::orderBy('nombre')->get();
+        $cuantosPorCategoria = Producto::buscar($buscar)->selectRaw('id_categoria, count(*) as cuantos')
+            ->groupBy('id_categoria')->pluck('cuantos', 'id_categoria')->all();
         $totalProductos = Producto::buscar($buscar)->count();
         $totalSinCategoria = Producto::buscar($buscar)->whereNull('id_categoria')->count();
 
         // Aviso de arriba: los productos de la lista que están por debajo del mínimo
-        $bajoMinimo = $productos->filter(fn ($p) => $p->estaBajoMinimo());
+        $bajoMinimo = [];
+        $codigosBajoMinimo = [];
+        foreach ($productos as $p) {
+            if ($p->estaBajoMinimo()) {
+                $bajoMinimo[] = $p;
+                $codigosBajoMinimo[] = $p->codigo;
+            }
+        }
         $bajoMinimoSinProveedor = Producto::bajoMinimo()->whereNull('id_proveedor')->count();
 
-        return view('productos.index', compact('productos', 'buscar', 'categoria', 'categorias',
-            'totalProductos', 'totalSinCategoria', 'bajoMinimo', 'bajoMinimoSinProveedor'));
+        // Botones "Pedir a ... (n)" del aviso: los proveedores con productos bajo mínimo (de todo el catálogo)
+        // $proveedoresBajoMinimo = [id_proveedor => ['nombre' => 'Iluminación Global S.A.', 'productos' => 1], ...]
+        $proveedoresBajoMinimo = [];
+        foreach (Producto::bajoMinimo()->whereNotNull('id_proveedor')->with('proveedor')->get() as $p) {
+            if (!isset($proveedoresBajoMinimo[$p->id_proveedor])) {
+                $proveedoresBajoMinimo[$p->id_proveedor] = ['nombre' => $p->proveedor->nombre, 'productos' => 0];
+            }
+            $proveedoresBajoMinimo[$p->id_proveedor]['productos']++;
+        }
+
+        return view('productos.index', compact('productos', 'buscar', 'categoria', 'categorias', 'cuantosPorCategoria',
+            'totalProductos', 'totalSinCategoria', 'bajoMinimo', 'codigosBajoMinimo', 'bajoMinimoSinProveedor', 'proveedoresBajoMinimo'));
     }
 
     // GET /productos/create

@@ -16,11 +16,11 @@ class ClienteController extends Controller
         $tipo = in_array($request->query('tipo'), ['empresa', 'particular']) ? $request->query('tipo') : '';
 
         // withCount('presupuestos') añade a cada cliente "presupuestos_count" (cuántos tiene)
-        $clientes = Cliente::withCount('presupuestos')
-            ->buscar($buscar)
-            ->when($tipo != '', fn ($q) => $q->where('tipo', $tipo))    // when: el where solo si hay tipo
-            ->orderBy('nombre')
-            ->get();
+        $consulta = Cliente::withCount('presupuestos')->buscar($buscar);
+        if ($tipo != '') {
+            $consulta->where('tipo', $tipo);    // el filtro de tipo solo si se ha elegido uno
+        }
+        $clientes = $consulta->orderBy('nombre')->get();
 
         // Pestañas: cuántos clientes de cada tipo coinciden con la búsqueda
         $totalesTipo = [
@@ -51,7 +51,12 @@ class ClienteController extends Controller
         $pedidos = $cliente->pedidos()->with('presupuesto')->orderByDesc('anio')->orderByDesc('secuencia')->get();
 
         // Para las tarjetas del resumen
-        $presupuestosAbiertos = $presupuestos->filter(fn ($p) => !$p->estaCerrado())->count();
+        $presupuestosAbiertos = 0;
+        foreach ($presupuestos as $p) {
+            if (!$p->estaCerrado()) {
+                $presupuestosAbiertos++;
+            }
+        }
         $importePedidos = $pedidos->where('estado', '!=', 'cancelado')->sum('total');
 
         return view('clientes.show', compact('cliente', 'presupuestos', 'pedidos', 'presupuestosAbiertos', 'importePedidos'));

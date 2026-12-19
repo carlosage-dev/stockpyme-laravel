@@ -40,6 +40,12 @@ class Producto extends Model
         return $this->hasMany(Movimiento::class, 'id_producto', 'id_producto');
     }
 
+    // Las líneas de pedidos a proveedor en las que aparece (para saber cuánto hay pedido y sin llegar)
+    public function lineasCompra()
+    {
+        return $this->hasMany(LineaPedidoProveedor::class, 'id_producto', 'id_producto');
+    }
+
     public function estaBajoMinimo(): bool
     {
         return $this->stock < $this->stock_minimo;

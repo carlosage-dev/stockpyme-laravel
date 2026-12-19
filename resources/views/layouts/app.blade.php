@@ -49,6 +49,10 @@
 
                 {{-- Los empleados no ven esta parte (y si escriben la URL, el middleware "admin" los para) --}}
                 @if ($usuario->esAdmin())
+                    <span class="menu-seccion">Compras</span>
+                    <a href="{{ route('proveedores.index') }}" class="{{ request()->routeIs('proveedores.*') ? 'activo' : '' }}"><x-icono nombre="camion" :tam="20" /> Proveedores</a>
+                    <a href="{{ route('compras.index') }}" class="{{ request()->routeIs('compras.*') ? 'activo' : '' }}"><x-icono nombre="lista" :tam="20" /> Pedidos a proveedor</a>
+
                     <span class="menu-seccion">Datos</span>
                     <a href="{{ route('importar') }}" class="{{ request()->routeIs('importar*') ? 'activo' : '' }}"><x-icono nombre="subir" :tam="20" /> Importar Excel</a>
                     <a href="{{ route('usuarios.index') }}" class="{{ request()->routeIs('usuarios.*') ? 'activo' : '' }}"><x-icono nombre="escudo" :tam="20" /> Usuarios</a>

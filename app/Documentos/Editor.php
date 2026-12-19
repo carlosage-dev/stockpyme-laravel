@@ -5,7 +5,9 @@ namespace App\Documentos;
 use App\Models\Cliente;
 use App\Models\PedidoCliente;
 use App\Models\Presupuesto;
+use App\Models\PedidoProveedor;
 use App\Models\Producto;
+use App\Models\Proveedor;
 use App\Rules\NifValido;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -13,7 +15,7 @@ use Illuminate\Support\Facades\Validator;
 use Illuminate\Validation\Rule;
 
 // =====================================================================
-// EDITOR DE DOCUMENTOS (presupuestos y pedidos de cliente)
+// EDITOR DE DOCUMENTOS (presupuestos, pedidos de cliente y pedidos a proveedor)
 //
 // Mientras se edita, el documento es un BORRADOR que vive en la SESIÓN:
 //   session('borrador_presupuesto') = ['cliente_nombre' => ..., 'lineas' => [ [...], [...] ]]
@@ -29,6 +31,11 @@ use Illuminate\Validation\Rule;
 //   ['tipo' => 'producto' | 'libre' | 'observacion',
 //    'id_producto' => 3 | null, 'codigo' => 'CAB-001' | null, 'descripcion' => '...',
 //    'cantidad' => '2', 'precio_unitario' => '55.00', 'descuento' => '0', 'iva' => '21']
+//
+// PEDIDOS A PROVEEDOR (compras): el borrador lleva 'compra' => true y cambian 3 cosas:
+//   - en vez de cliente se elige un PROVEEDOR registrado (id_proveedor)
+//   - solo hay líneas de producto (van al stock al recibirlas) y observaciones: no hay líneas libres
+//   - el precio que se copia del producto es el de COMPRA
 // =====================================================================
 class Editor
 {
@@ -36,7 +43,7 @@ class Editor
 
     // Campos de "añadir" (cliente, producto, línea libre, observación): si hay un error,
     // se devuelven al formulario para no perder lo escrito (old('producto')...)
-    const CAMPOS_ANADIR = ['buscar_cliente', 'producto', 'cantidad_producto', 'libre_descripcion',
+    const CAMPOS_ANADIR = ['buscar_cliente', 'buscar_proveedor', 'producto', 'cantidad_producto', 'libre_descripcion',
                            'libre_cantidad', 'libre_precio', 'observacion'];
 
     // Borrador vacío
@@ -58,14 +65,39 @@ class Editor
         ];
     }
 
-    // Borrador con los datos de un documento ya guardado (para editarlo)
-    public static function cargarBorrador(Presupuesto|PedidoCliente $documento): array
+    // Borrador vacío de un pedido a proveedor: el de siempre + la marca 'compra' y los datos del proveedor
+    public static function nuevoBorradorCompra(): array
     {
         $borrador = self::nuevoBorrador();
-        $borrador['id_cliente'] = $documento->id_cliente;
-        foreach (['cliente_nombre', 'cliente_nif', 'cliente_direccion', 'cliente_email', 'cliente_telefono', 'condiciones'] as $campo) {
-            $borrador[$campo] = (string) $documento->$campo;          // null -> ""
+        $borrador['compra'] = true;
+        $borrador['id_proveedor'] = null;
+        $borrador['proveedor_nombre'] = '';
+        $borrador['proveedor_cif'] = '';
+        $borrador['proveedor_contacto'] = '';
+        $borrador['proveedor_email'] = '';
+        return $borrador;
+    }
+
+    // ¿Es el borrador de un pedido a proveedor? (los de presupuestos y pedidos no llevan la clave 'compra')
+    public static function esCompra(array $borrador): bool
+    {
+        return isset($borrador['compra']) && $borrador['compra'] == true;
+    }
+
+    // Borrador con los datos de un documento ya guardado (para editarlo)
+    public static function cargarBorrador(Presupuesto|PedidoCliente|PedidoProveedor $documento): array
+    {
+        if ($documento instanceof PedidoProveedor) {
+            $borrador = self::nuevoBorradorCompra();
+            self::copiarProveedor($borrador, $documento->proveedor);
+        } else {
+            $borrador = self::nuevoBorrador();
+            $borrador['id_cliente'] = $documento->id_cliente;
+            foreach (['cliente_nombre', 'cliente_nif', 'cliente_direccion', 'cliente_email', 'cliente_telefono'] as $campo) {
+                $borrador[$campo] = (string) $documento->$campo;      // null -> ""
+            }
         }
+        $borrador['condiciones'] = (string) $documento->condiciones;
         $borrador['fecha'] = $documento->fecha->toDateString();
         if ($documento instanceof Presupuesto) {                       // solo los presupuestos tienen validez
             $borrador['validez_dias'] = (string) $documento->validez_dias;
@@ -101,17 +133,34 @@ class Editor
         $borrador['registrar_cliente'] = false;
     }
 
+    // Copia en el borrador los datos del proveedor (solo para enseñarlos: el pedido guarda su id)
+    public static function copiarProveedor(array &$borrador, Proveedor $proveedor): void
+    {
+        $borrador['id_proveedor'] = $proveedor->id_proveedor;
+        $borrador['proveedor_nombre'] = $proveedor->nombre;
+        $borrador['proveedor_cif'] = $proveedor->cif;
+        $borrador['proveedor_contacto'] = (string) $proveedor->contacto;
+        $borrador['proveedor_email'] = (string) $proveedor->email;
+    }
+
     // ¿Hay algo escrito en el borrador? (para avisar de que hay un documento a medias)
     public static function tieneDatos(?array $borrador): bool
     {
-        return $borrador != null && (count($borrador['lineas']) > 0 || $borrador['cliente_nombre'] != '');
+        if ($borrador == null) {
+            return false;
+        }
+        if (self::esCompra($borrador)) {
+            return count($borrador['lineas']) > 0 || $borrador['id_proveedor'] != null;
+        }
+        return count($borrador['lineas']) > 0 || $borrador['cliente_nombre'] != '';
     }
 
     // 1. COPIA EN EL BORRADOR TODO LO ESCRITO en el formulario (cabecera y líneas)
     public static function recogerFormulario(array &$borrador, Request $request): void
     {
         // Los datos del cliente solo se escriben a mano si NO es un cliente registrado
-        if ($borrador['id_cliente'] == null) {
+        // (en un pedido a proveedor no hay cliente: el proveedor se elige con su botón)
+        if (!self::esCompra($borrador) && $borrador['id_cliente'] == null) {
             $borrador['cliente_tipo'] = $request->input('cliente_tipo') == 'empresa' ? 'empresa' : 'particular';
             $borrador['cliente_nombre'] = trim((string) $request->input('cliente_nombre'));
             $borrador['cliente_nif'] = limpiarNif($request->input('cliente_nif'));
@@ -147,6 +196,8 @@ class Editor
                 $accion = 'anadir_observacion';
             } elseif ($request->filled('buscar_cliente')) {
                 $accion = 'elegir_cliente';
+            } elseif ($request->filled('buscar_proveedor')) {
+                $accion = 'elegir_proveedor';
             }
         }
 
@@ -171,6 +222,24 @@ class Editor
                 $borrador[$campo] = $vacio[$campo];
             }
 
+        } elseif ($accion == 'elegir_proveedor') {
+            // Igual que con el cliente: la sugerencia es "#2 | Nombre (CIF)"
+            $id = ltrim(codigoDeSugerencia($request->input('buscar_proveedor')), '#');
+            $proveedor = null;
+            if (ctype_digit($id)) {
+                $proveedor = Proveedor::find($id);
+            }
+            if (!$proveedor) {
+                return ['Elige un proveedor de la lista de sugerencias (escribe parte de su nombre o CIF).'];
+            }
+            self::copiarProveedor($borrador, $proveedor);
+
+        } elseif ($accion == 'cambiar_proveedor') {
+            $vacio = self::nuevoBorradorCompra();
+            foreach (['id_proveedor', 'proveedor_nombre', 'proveedor_cif', 'proveedor_contacto', 'proveedor_email'] as $campo) {
+                $borrador[$campo] = $vacio[$campo];
+            }
+
         } elseif ($accion == 'anadir_producto') {
             $codigo = codigoDeSugerencia($request->input('producto'));
             $cantidad = trim((string) $request->input('cantidad_producto', '1'));
@@ -181,8 +250,16 @@ class Editor
             if (!ctype_digit($cantidad) || $cantidad == 0) {
                 return ['La cantidad del producto debe ser un número entero mayor que 0.'];
             }
-            $lineas[] = self::linea('producto', $producto->nombre, $cantidad, (string) $producto->precio_venta,
+            // Al cliente le vendemos (precio de venta); al proveedor le compramos (precio de compra)
+            $precio = $producto->precio_venta;
+            if (self::esCompra($borrador)) {
+                $precio = $producto->precio_compra;
+            }
+            $lineas[] = self::linea('producto', $producto->nombre, $cantidad, (string) $precio,
                                     $producto->id_producto, $producto->codigo);
+
+        } elseif ($accion == 'anadir_libre' && self::esCompra($borrador)) {
+            return ['Los pedidos a proveedor solo llevan productos y observaciones.'];
 
         } elseif ($accion == 'anadir_libre') {
             $descripcion = trim((string) $request->input('libre_descripcion'));
@@ -221,8 +298,12 @@ class Editor
     {
         $errores = [];
 
-        // CLIENTE
-        if ($borrador['cliente_nombre'] == '') {
+        // PROVEEDOR (pedidos a proveedor) o CLIENTE (presupuestos y pedidos)
+        if (self::esCompra($borrador)) {
+            if ($borrador['id_proveedor'] == null || !Proveedor::find($borrador['id_proveedor'])) {
+                $errores[] = 'Elige el proveedor al que le haces el pedido.';
+            }
+        } elseif ($borrador['cliente_nombre'] == '') {
             $errores[] = 'Elige un cliente registrado o escribe al menos el nombre del cliente.';
         } elseif ($borrador['id_cliente'] == null) {
             if ($borrador['registrar_cliente']) {
@@ -266,6 +347,9 @@ class Editor
             if ($linea['tipo'] == 'observacion') {
                 continue;                         // las observaciones solo llevan texto
             }
+            if ($linea['tipo'] == 'libre' && self::esCompra($borrador)) {
+                $errores[] = $num . 'los pedidos a proveedor solo llevan productos y observaciones.';
+            }
             $lineasConImporte++;
 
             // Los productos van en unidades enteras (luego salen del stock); las líneas libres admiten decimales (2,5 h)
@@ -281,7 +365,9 @@ class Editor
                 $errores[] = $num . 'el descuento debe ser un número entre 0 y 100.';
             }
         }
-        if ($lineasConImporte == 0) {
+        if ($lineasConImporte == 0 && self::esCompra($borrador)) {
+            $errores[] = 'Añade al menos un producto.';
+        } elseif ($lineasConImporte == 0) {
             $errores[] = 'Añade al menos un producto o una línea libre.';
         }
 
@@ -306,13 +392,13 @@ class Editor
     }
 
     // 2a. GUARDA EL BORRADOR EN LA BD, todo en una TRANSACCIÓN:
-    //   1. (si se ha marcado la casilla) da de alta al cliente
+    //   1. (si se ha marcado la casilla) da de alta al cliente (en un pedido a proveedor: solo se guarda su id)
     //   2. pone el número al documento nuevo (PTTO-0003/2026)
     //   3. guarda la cabecera
     //   4. borra las líneas y las vuelve a crear en el orden nuevo
     //      (más sencillo que averiguar cuáles se han cambiado, movido o quitado)
     // Devuelve false si el documento ya no se puede editar (alguien lo ha cambiado mientras tanto).
-    public static function guardar(Presupuesto|PedidoCliente $documento, array $borrador): bool
+    public static function guardar(Presupuesto|PedidoCliente|PedidoProveedor $documento, array $borrador): bool
     {
         return DB::transaction(function () use ($documento, $borrador) {
             if ($documento->exists) {
@@ -325,6 +411,18 @@ class Editor
                 $anio = (int) substr($borrador['fecha'], 0, 4);
                 [$documento->secuencia, $documento->numero] = $documento::siguienteNumero($anio);
                 $documento->anio = $anio;
+            }
+
+            if ($documento instanceof PedidoProveedor) {
+                $documento->fill([
+                    'fecha' => $borrador['fecha'],
+                    'id_proveedor' => $borrador['id_proveedor'],
+                    'condiciones' => $borrador['condiciones'] ?: null,
+                    'total' => Calculo::totales($borrador['lineas'])['total'],
+                ]);
+                $documento->save();
+                self::guardarLineas($documento, $borrador);
+                return true;
             }
 
             $idCliente = $borrador['id_cliente'];
@@ -355,24 +453,29 @@ class Editor
                 $documento->validez_dias = (int) $borrador['validez_dias'];
             }
             $documento->save();
-
-            $documento->lineas()->delete();
-            foreach ($borrador['lineas'] as $i => $linea) {
-                $esObservacion = ($linea['tipo'] == 'observacion');
-                $documento->lineas()->create([
-                    'orden' => $i + 1,
-                    'tipo' => $linea['tipo'],
-                    'id_producto' => $linea['id_producto'],
-                    'codigo' => $linea['codigo'],
-                    'descripcion' => $linea['descripcion'],
-                    'cantidad' => $esObservacion ? null : $linea['cantidad'],
-                    'precio_unitario' => $esObservacion ? null : $linea['precio_unitario'],
-                    'descuento' => $esObservacion ? 0 : $linea['descuento'],
-                    'iva' => $linea['iva'],
-                ]);
-            }
+            self::guardarLineas($documento, $borrador);
             return true;
         });
+    }
+
+    // Borra las líneas del documento y las vuelve a crear en el orden del borrador
+    private static function guardarLineas(Presupuesto|PedidoCliente|PedidoProveedor $documento, array $borrador): void
+    {
+        $documento->lineas()->delete();
+        foreach ($borrador['lineas'] as $i => $linea) {
+            $esObservacion = ($linea['tipo'] == 'observacion');
+            $documento->lineas()->create([
+                'orden' => $i + 1,
+                'tipo' => $linea['tipo'],
+                'id_producto' => $linea['id_producto'],
+                'codigo' => $linea['codigo'],
+                'descripcion' => $linea['descripcion'],
+                'cantidad' => $esObservacion ? null : $linea['cantidad'],
+                'precio_unitario' => $esObservacion ? null : $linea['precio_unitario'],
+                'descuento' => $esObservacion ? 0 : $linea['descuento'],
+                'iva' => $linea['iva'],
+            ]);
+        }
     }
 
     // 3. VUELTA AL EDITOR después de pulsar un botón.
@@ -384,7 +487,12 @@ class Editor
         if (count($errores) > 0) {
             return redirect($url)->withErrors($errores)->withInput($request->only(self::CAMPOS_ANADIR));
         }
-        $ancla = in_array($accion, ['elegir_cliente', 'cambiar_cliente']) ? '#cliente' : '#lineas';
+        $ancla = '#lineas';
+        if (in_array($accion, ['elegir_cliente', 'cambiar_cliente'])) {
+            $ancla = '#cliente';
+        } elseif (in_array($accion, ['elegir_proveedor', 'cambiar_proveedor'])) {
+            $ancla = '#proveedor';
+        }
         return redirect($url . $ancla);
     }
 

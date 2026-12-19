@@ -42,8 +42,8 @@
 
     <div class="panel-cabecera">
         <h2><x-icono nombre="enviar" :tam="19" /> ¿Qué sale ahora?</h2>
-        <span class="contador-panel">{{ $pendientes->count() }}</span>
-        @if ($pendientes->isNotEmpty())
+        <span class="contador-panel">{{ count($pendientes) }}</span>
+        @if (count($pendientes) > 0)
             <div class="panel-cabecera-extra">
                 {{-- Si solo se entrega una parte pequeña, es más cómodo empezar con todo a 0 --}}
                 <a href="{{ route('pedidos.servir', [$pedido, 'vacio' => 1]) }}" class="boton boton-claro boton-pequeno">Empezar con todo a 0</a>
@@ -51,7 +51,7 @@
         @endif
     </div>
 
-    @if ($pendientes->isNotEmpty())
+    @if (count($pendientes) > 0)
         <div class="tabla-scroll">
             <table class="tabla-fija tabla-lineas tabla-servir">
                 <tr>
@@ -92,7 +92,7 @@
     @endif
 
     <div class="panel-cuerpo">
-        @if ($pendientes->isNotEmpty() && $lineasLibres > 0)
+        @if (count($pendientes) > 0 && $lineasLibres > 0)
             <p class="nota-libres">
                 <x-icono nombre="info" :tam="16" />
                 {{ $lineasLibres == 1 ? 'La línea libre del pedido no sale del almacén, por eso no aparece aquí.'
@@ -111,7 +111,7 @@
         <div class="botones">
             <a href="{{ route('pedidos.show', $pedido) }}" class="boton boton-claro">Cancelar</a>
             <button type="submit" class="boton boton-exito">
-                <x-icono nombre="enviar" :tam="17" /> {{ $pendientes->isNotEmpty() ? 'Registrar salida del stock' : 'Marcar como servido' }}
+                <x-icono nombre="enviar" :tam="17" /> {{ count($pendientes) > 0 ? 'Registrar salida del stock' : 'Marcar como servido' }}
             </button>
         </div>
     </div>

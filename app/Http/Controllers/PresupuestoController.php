@@ -21,11 +21,12 @@ class PresupuestoController extends Controller
         $buscar = trim((string) $request->query('buscar', ''));
         $estado = array_key_exists($request->query('estado'), Presupuesto::ESTADOS) ? $request->query('estado') : '';
 
-        $presupuestos = Presupuesto::with('pedido')
-            ->buscar($buscar)
-            ->when($estado != '', fn ($q) => $q->where('estado', $estado))
-            ->orderByDesc('anio')->orderByDesc('secuencia')
-            ->get();
+        // La consulta se va montando por partes: el filtro de estado solo se añade si se ha elegido uno
+        $consulta = Presupuesto::with('pedido')->buscar($buscar);
+        if ($estado != '') {
+            $consulta->where('estado', $estado);
+        }
+        $presupuestos = $consulta->orderByDesc('anio')->orderByDesc('secuencia')->get();
 
         // Pestañas: cuántos hay de cada estado (con la búsqueda aplicada)
         // pluck('cuantos', 'estado') -> ['borrador' => 2, 'enviado' => 1]; los que no salen, a 0

@@ -193,7 +193,10 @@ class Importador
     public static function validarRegistros(array $registros): array
     {
         // Los productos que ya existen, de una vez (no una consulta por fila): ['CAB-001' => Producto, ...]
-        $codigos = array_map(fn ($reg) => LimpiadorDatos::limpiarCodigo($reg['raw']['codigo'] ?? ''), $registros);
+        $codigos = [];
+        foreach ($registros as $reg) {
+            $codigos[] = LimpiadorDatos::limpiarCodigo($reg['raw']['codigo'] ?? '');
+        }
         $existentes = Producto::with('categoria')->whereIn('codigo', $codigos)->get()->keyBy('codigo');
 
         $codigosVistos = [];                    // código => fila donde apareció por primera vez

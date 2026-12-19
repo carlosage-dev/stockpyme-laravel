@@ -6,14 +6,14 @@ Aplicación web para que una pequeña empresa lleve su **almacén, ventas y comp
 
 Es la versión en **Laravel** de [StockPyme](https://github.com/carlosage-dev/stockpyme), que hice primero en PHP sin framework. Aquí el framework se encarga del login, las rutas, la validación y la base de datos, y el código queda más corto y más fácil de leer.
 
-> 🚧 **En construcción: fase 3 de 6.** Ya funcionan el login, los roles, los usuarios, todo el inventario (productos con foto, movimientos e importar/exportar Excel) y las ventas (clientes, presupuestos y pedidos con su PDF). El resto de apartados se van pasando fase a fase.
+> 🚧 **En construcción: fase 4 de 6.** Ya funcionan el login, los roles, los usuarios, todo el inventario (productos con foto, movimientos e importar/exportar Excel), las ventas (clientes, presupuestos y pedidos con su PDF) y las compras (proveedores, pedidos a proveedor y recepción de mercancía). El resto de apartados se van pasando fase a fase.
 
 | Fase | Qué incluye | Estado |
 |---|---|---|
 | 1 | Docker, base de datos (15 tablas), datos de prueba, login, roles y usuarios | ✅ |
 | 2 | Inventario: productos con foto, movimientos, importar y exportar Excel | ✅ |
 | 3 | Ventas: clientes, presupuestos, pedidos y PDF | ✅ |
-| 4 | Compras: proveedores, pedidos a proveedor y recepciones | ⏳ |
+| 4 | Compras: proveedores, pedidos a proveedor y recepciones | ✅ |
 | 5 | Facturas e informes con gráficos | ⏳ |
 | 6 | Demo online | ⏳ |
 
@@ -68,6 +68,7 @@ docker compose exec app php artisan migrate:fresh --seed   # rehacer las tablas 
 - **Fotos de producto** guardadas fuera de `public/`: solo se ven con la sesión iniciada.
 - **Presupuestos y pedidos** con un editor que guarda lo que vas haciendo en la sesión (un borrador) hasta que pulsas "Guardar": líneas de producto, líneas libres (mano de obra, portes…) y observaciones, que se pueden reordenar. Los números (`PTTO-0001/2026`, `PED-0001/2026`) se dan dentro de una transacción para que nunca se repitan.
 - **Servir pedidos** por partes: cada entrega es una salida de stock enlazada al pedido, y nunca sale más de lo que hay.
+- **Compras** con el mismo editor (`PC-0001/2026`, a precio de compra). Desde el aviso de "bajo mínimo" se prepara solo el pedido a cada proveedor: repone hasta el doble del mínimo y descuenta lo que ya está pedido. Al **recibir la mercancía** (de una vez o en varias) cada línea es una entrada de stock enlazada al pedido.
 - **PDF** con [laravel-dompdf](https://github.com/barryvdh/laravel-dompdf) a partir de una vista Blade. Los datos de la empresa (ficticia) que salen en él están en `config/empresa.php`.
 - **Tests** con PHPUnit sobre SQLite en memoria (nunca tocan tus datos). GitHub los pasa solo en cada commit.
 - **Docker**: imagen oficial `php:8.4-apache` + MariaDB + phpMyAdmin. Al arrancar crea el `.env`, las tablas y los datos de prueba.
@@ -80,7 +81,7 @@ docker compose exec app php artisan migrate:fresh --seed   # rehacer las tablas 
 | `app/Http/Controllers` | Lo que hace cada página |
 | `app/Models` | Una clase por tabla, con sus relaciones |
 | `app/Excel` | Importar y exportar Excel (limpieza de datos incluida) |
-| `app/Documentos` | Presupuestos y pedidos: el editor, los cálculos (base, IVA y total) y el PDF |
+| `app/Documentos` | Presupuestos, pedidos y pedidos a proveedor: el editor, los cálculos (base, IVA y total) y el PDF |
 | `config/empresa.php` | Los datos de la empresa que salen en los PDF |
 | `database/migrations` | Cómo se crea cada tabla |
 | `database/seeders` | Los datos de prueba |

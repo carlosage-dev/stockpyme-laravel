@@ -26,15 +26,15 @@
 @include('partes.mensajes')
 
 {{-- AVISO: productos de la lista por debajo del mínimo --}}
-@if ($bajoMinimo->count() > 0)
+@if (count($bajoMinimo) > 0)
     <div class="banner-aviso" role="status">
         <span class="banner-icono"><x-icono nombre="alerta" /></span>
         <div>
             <div class="banner-titulo">
-                {{ $bajoMinimo->count() == 1 ? '1 producto está' : $bajoMinimo->count() . ' productos están' }} por debajo del stock mínimo
+                {{ count($bajoMinimo) == 1 ? '1 producto está' : count($bajoMinimo) . ' productos están' }} por debajo del stock mínimo
             </div>
             <div class="banner-texto">
-                {{ $bajoMinimo->pluck('codigo')->implode(', ') }}.
+                {{ implode(', ', $codigosBajoMinimo) }}.
                 @if (!$esAdmin)
                     Avisa al encargado de compras.
                 @elseif ($bajoMinimoSinProveedor > 0)
@@ -42,6 +42,16 @@
                 @endif
             </div>
         </div>
+        {{-- Un botón por proveedor (solo admin): prepara el pedido con sus productos bajo mínimo --}}
+        @if ($esAdmin && count($proveedoresBajoMinimo) > 0)
+            <div class="banner-acciones">
+                @foreach ($proveedoresBajoMinimo as $idProveedor => $fila)
+                    <a href="{{ route('compras.create', ['bajo_minimo' => $idProveedor]) }}" class="boton boton-claro boton-pequeno">
+                        <x-icono nombre="carrito" :tam="15" /> Pedir a {{ $fila['nombre'] }} ({{ $fila['productos'] }})
+                    </a>
+                @endforeach
+            </div>
+        @endif
     </div>
 @endif
 
@@ -75,7 +85,7 @@
             @foreach ($categorias as $cat)
                 <a href="{{ request()->fullUrlWithQuery(['categoria' => $cat->id_categoria]) }}"
                    class="{{ $categoria == $cat->id_categoria ? 'activa' : '' }}">
-                    {{ $cat->nombre }} <span class="contador">{{ $cat->productos_count }}</span>
+                    {{ $cat->nombre }} <span class="contador">{{ $cuantosPorCategoria[$cat->id_categoria] ?? 0 }}</span>
                 </a>
             @endforeach
             <a href="{{ request()->fullUrlWithQuery(['categoria' => 'sin']) }}" class="{{ $categoria == 'sin' ? 'activa' : '' }}">
@@ -168,8 +178,8 @@
             @if ($buscar != '')
                 que contienen "<b>{{ $buscar }}</b>"
             @endif
-            @if ($bajoMinimo->count() > 0)
-                · <b class="texto-rojo">{{ $bajoMinimo->count() }} bajo mínimo</b>
+            @if (count($bajoMinimo) > 0)
+                · <b class="texto-rojo">{{ count($bajoMinimo) }} bajo mínimo</b>
             @endif
         </span>
     </div>

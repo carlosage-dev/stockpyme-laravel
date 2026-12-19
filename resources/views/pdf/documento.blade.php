@@ -1,6 +1,6 @@
 {{--
-    PLANTILLA DEL PDF de presupuestos y pedidos. La convierte en PDF App\Documentos\Pdf (con Dompdf).
-    Necesita: $tipo ("presupuesto" o "pedido"), $doc (el Presupuesto o el PedidoCliente, con sus líneas),
+    PLANTILLA DEL PDF de presupuestos, pedidos y pedidos a proveedor. La convierte en PDF App\Documentos\Pdf (con Dompdf).
+    Necesita: $tipo ("presupuesto", "pedido" o "compra"), $doc (Presupuesto, PedidoCliente o PedidoProveedor, con sus líneas),
               $totales y $logo
 
     OJO: Dompdf entiende CSS sencillo (como el de hace unos años): nada de flex ni grid.
@@ -8,6 +8,8 @@
 --}}
 @php
     $esPresupuesto = ($tipo == 'presupuesto');
+    $esCompra = ($tipo == 'compra');       // pedido a proveedor: en la caja va el proveedor en vez del cliente
+    $titulos = ['presupuesto' => 'PRESUPUESTO', 'pedido' => 'PEDIDO', 'compra' => 'PEDIDO DE COMPRA'];
     $empresa = config('empresa');          // config/empresa.php: los datos de la empresa que sale en el PDF
 @endphp
 <!DOCTYPE html>
@@ -89,7 +91,7 @@
             </div>
         </td>
         <td class="tipo-documento">
-            <div class="titulo">{{ $esPresupuesto ? 'PRESUPUESTO' : 'PEDIDO' }}</div>
+            <div class="titulo">{{ $titulos[$tipo] }}</div>
             <div class="num">{{ $doc->numero }}</div>
         </td>
     </tr>
@@ -100,18 +102,34 @@
 <table class="cajas">
     <tr>
         <td class="caja">
-            <h4>Cliente</h4>
-            <div class="nombre">{{ $doc->cliente_nombre }}</div>
-            @if ($doc->cliente_nif)
-                NIF/CIF: {{ $doc->cliente_nif }}<br>
+            @if ($esCompra)
+                <h4>Proveedor</h4>
+                <div class="nombre">{{ $doc->proveedor->nombre }}</div>
+                CIF: {{ $doc->proveedor->cif }}<br>
+                @if ($doc->proveedor->contacto)
+                    A la atención de: {{ $doc->proveedor->contacto }}<br>
+                @endif
+                @if ($doc->proveedor->direccion)
+                    {{ $doc->proveedor->direccion }}<br>
+                @endif
+                @if ($doc->proveedor->telefono)
+                    Tel. {{ $doc->proveedor->telefono }}<br>
+                @endif
+                {{ $doc->proveedor->email }}
+            @else
+                <h4>Cliente</h4>
+                <div class="nombre">{{ $doc->cliente_nombre }}</div>
+                @if ($doc->cliente_nif)
+                    NIF/CIF: {{ $doc->cliente_nif }}<br>
+                @endif
+                @if ($doc->cliente_direccion)
+                    {{ $doc->cliente_direccion }}<br>
+                @endif
+                @if ($doc->cliente_telefono)
+                    Tel. {{ $doc->cliente_telefono }}<br>
+                @endif
+                {{ $doc->cliente_email }}
             @endif
-            @if ($doc->cliente_direccion)
-                {{ $doc->cliente_direccion }}<br>
-            @endif
-            @if ($doc->cliente_telefono)
-                Tel. {{ $doc->cliente_telefono }}<br>
-            @endif
-            {{ $doc->cliente_email }}
         </td>
         <td class="hueco"></td>
         <td class="caja">
@@ -130,7 +148,7 @@
                         <td class="etiqueta">Válido hasta</td>
                         <td>{{ $doc->fechaValidez()->format('d/m/Y') }} ({{ $doc->validez_dias }} días)</td>
                     </tr>
-                @elseif ($doc->vieneDePresupuesto())
+                @elseif (!$esCompra && $doc->vieneDePresupuesto())
                     <tr>
                         <td class="etiqueta">Su presupuesto</td>
                         <td>{{ $doc->presupuesto->numero }}</td>

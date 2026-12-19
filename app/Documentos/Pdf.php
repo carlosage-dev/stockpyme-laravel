@@ -5,12 +5,13 @@ namespace App\Documentos;
 use Barryvdh\DomPDF\Facade\Pdf as DomPdf;
 use Illuminate\Database\Eloquent\Model;
 
-// PDF de un presupuesto o de un pedido (y en las siguientes fases, de un pedido a proveedor y de una factura).
+// PDF de un presupuesto, de un pedido de cliente o de un pedido a proveedor (y en la fase 5, de una factura).
 // Usa el paquete barryvdh/laravel-dompdf: convierte en PDF una vista Blade normal
 // (resources/views/pdf/documento.blade.php).
 class Pdf
 {
-    //   $tipo: "presupuesto" o "pedido"     $descargar: true = se descarga, false = se abre en el navegador
+    //   $tipo: "presupuesto", "pedido" o "compra" (pedido a proveedor)
+    //   $descargar: true = se descarga, false = se abre en el navegador
     public static function documento(string $tipo, Model $documento, bool $descargar)
     {
         $documento->load('lineas');

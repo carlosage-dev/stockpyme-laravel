@@ -94,7 +94,13 @@ class PedidoCliente extends Model
     // Unidades de producto que faltan por entregar (las líneas libres no salen del almacén)
     public function unidadesPendientes(): int
     {
-        return (int) $this->lineas->where('tipo', 'producto')->sum(fn ($l) => $l->cantidad - $l->cantidad_servida);
+        $pendientes = 0;
+        foreach ($this->lineas as $linea) {
+            if ($linea->tipo == 'producto') {
+                $pendientes += $linea->cantidad - $linea->cantidad_servida;
+            }
+        }
+        return (int) $pendientes;
     }
 
     // Buscador de los listados: por número, nombre del cliente o NIF

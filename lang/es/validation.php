@@ -76,6 +76,12 @@ return [
         'telefono' => [
             'regex' => 'El teléfono solo puede tener números, espacios y un + al principio.',
         ],
+        'cif' => [
+            'unique' => 'Ya existe un proveedor con ese CIF/NIF.',
+        ],
+        'albaran' => [
+            'max' => 'El número de albarán no puede tener más de 100 caracteres.',
+        ],
     ],
 
     // Nombre de cada campo en los mensajes (en vez del name="..." del formulario)
@@ -102,5 +108,7 @@ return [
         'nif' => 'el NIF/CIF',
         'telefono' => 'el teléfono',
         'direccion' => 'la dirección',
+        'cif' => 'el CIF/NIF',
+        'contacto' => 'la persona de contacto',
     ],
 ];

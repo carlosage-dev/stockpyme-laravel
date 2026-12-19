@@ -1,18 +1,20 @@
 @extends('layouts.app')
 
 {{--
-    EDITOR COMÚN para presupuestos y pedidos de cliente. El controlador prepara $editor con lo que cambia:
-      documento   => "presupuesto" o "pedido" (se usa en los textos)
+    EDITOR COMÚN para presupuestos, pedidos de cliente y pedidos a proveedor. El controlador prepara $editor con lo que cambia:
+      documento   => "presupuesto", "pedido" o "pedido a proveedor" (se usa en los textos)
       numero      => null al crear uno nuevo; "PTTO-0001/2026" al editar
       accion      => a dónde se envía el formulario (store para uno nuevo, update al editar)
       urlVolver / textoVolver => el botón "Volver"
       conValidez  => true si se pide la validez en días (solo presupuestos)
-    Y además: $borrador (el documento a medias, de la sesión), $totales, $clientes y $productos (sugerencias).
+    Y además: $borrador (el documento a medias, de la sesión), $totales, $productos y $clientes o $proveedores (sugerencias).
+    En un pedido a proveedor ($esCompra): se elige un proveedor en vez de un cliente y no hay líneas libres.
 --}}
 @php
     $editando = $editor['numero'] != null;
     $documento = $editor['documento'];
     $lineas = $borrador['lineas'];
+    $esCompra = \App\Documentos\Editor::esCompra($borrador);
 @endphp
 
 @section('titulo', $editando ? "Editar $documento {$editor['numero']}" : "Nuevo $documento")
@@ -21,10 +23,12 @@
 <div class="titulo-pagina">
     <div>
         <p class="miga">
-            Ventas &nbsp;/&nbsp;
-            @if ($documento == 'presupuesto')
-                <a href="{{ route('presupuestos.index') }}">Presupuestos</a>
+            @if ($esCompra)
+                Compras &nbsp;/&nbsp; <a href="{{ route('compras.index') }}">Pedidos a proveedor</a>
+            @elseif ($documento == 'presupuesto')
+                Ventas &nbsp;/&nbsp; <a href="{{ route('presupuestos.index') }}">Presupuestos</a>
             @else
+                Ventas &nbsp;/&nbsp;
                 <a href="{{ route('pedidos.index') }}">Pedidos</a>
             @endif
             &nbsp;/&nbsp; {{ $editando ? 'Editar' : 'Nuevo' }}
@@ -34,12 +38,17 @@
         @else
             <h1>Nuevo {{ $documento }} <span class="estado estado-borrador">Sin guardar</span></h1>
         @endif
-        <p class="subtitulo">Elige el cliente, rellena los datos y añade las líneas. No se guarda nada hasta que pulses "Guardar".</p>
+        <p class="subtitulo">Elige el {{ $esCompra ? 'proveedor' : 'cliente' }}, rellena los datos y añade las líneas. No se guarda nada hasta que pulses "Guardar".</p>
     </div>
     <div class="botones-titulo">
         <a href="{{ $editor['urlVolver'] }}" class="boton boton-claro"><x-icono nombre="volver" :tam="16" /> {{ $editor['textoVolver'] }}</a>
     </div>
 </div>
+
+{{-- Aviso al llegar desde "Pedir lo que falta" (productos bajo mínimo) --}}
+@if (session('ok'))
+    <div class="ok ancho-editor"><x-icono nombre="check" /> {{ session('ok') }}</div>
+@endif
 
 @if ($errors->any())
     <div class="error ancho-editor">
@@ -64,6 +73,42 @@
          en un campo de texto. Sin él, Enter pulsaría el primer botón que encuentre (¡quizá un "Quitar"!) --}}
     <button type="submit" name="accion" value="intro" class="boton-intro" tabindex="-1">Intro</button>
 
+    @if ($esCompra)
+    <!-- ===================== 1. PROVEEDOR (pedidos a proveedor) ===================== -->
+    <section class="panel" id="proveedor">
+        <div class="panel-cabecera">
+            <h2><span class="paso">1</span> Proveedor</h2>
+        </div>
+
+        <div class="panel-cuerpo">
+            @if ($borrador['id_proveedor'])
+                <div class="cliente-elegido">
+                    <div>
+                        <strong>{{ $borrador['proveedor_nombre'] }}</strong>
+                        <span class="etiqueta-empresa"><x-icono nombre="camion" :tam="14" /> Proveedor</span><br>
+                        <small>
+                            {{ $borrador['proveedor_cif'] }}
+                            {{ $borrador['proveedor_contacto'] != '' ? ' · ' . $borrador['proveedor_contacto'] : '' }}
+                            {{ $borrador['proveedor_email'] != '' ? ' · ' . $borrador['proveedor_email'] : '' }}
+                        </small>
+                    </div>
+                    <button type="submit" name="accion" value="cambiar_proveedor" class="boton boton-claro boton-pequeno"><x-icono nombre="recalcular" :tam="15" /> Cambiar proveedor</button>
+                </div>
+            @else
+                {{-- A un proveedor solo se le pide si está registrado (el pedido se enlaza con él) --}}
+                <div class="fila-anadir">
+                    <div class="campo-busqueda campo-flexible">
+                        <x-icono nombre="buscar" />
+                        <input type="text" name="buscar_proveedor" list="lista-proveedores" autocomplete="off"
+                               placeholder="Busca el proveedor por nombre o CIF" value="{{ old('buscar_proveedor') }}">
+                    </div>
+                    <button type="submit" name="accion" value="elegir_proveedor" class="boton boton-suave boton-alto">Usar este proveedor</button>
+                </div>
+                <p class="separador-o">¿No está en la lista? Dalo de alta en <a href="{{ route('proveedores.create') }}">Proveedores</a> (este pedido no se pierde)</p>
+            @endif
+        </div>
+    </section>
+    @else
     <!-- ===================== 1. CLIENTE ===================== -->
     <section class="panel" id="cliente">
         <div class="panel-cabecera">
@@ -137,6 +182,7 @@
             @endif
         </div>
     </section>
+    @endif
 
     <!-- ===================== 2. DATOS DEL DOCUMENTO ===================== -->
     <section class="panel">
@@ -169,7 +215,7 @@
         </div>
 
         @if (count($lineas) == 0)
-            <div class="vacio"><p>Todavía no hay líneas.</p>Añade productos, líneas libres u observaciones aquí abajo.</div>
+            <div class="vacio"><p>Todavía no hay líneas.</p>Añade {{ $esCompra ? 'productos' : 'productos, líneas libres' }} u observaciones aquí abajo.</div>
         @else
             <table class="tabla-lineas">
                 <tr>
@@ -246,6 +292,8 @@
                            value="{{ old('cantidad_producto', '1') }}">
                     <button type="submit" name="accion" value="anadir_producto" class="boton boton-claro boton-alto"><x-icono nombre="mas" :tam="16" /> Añadir producto</button>
                 </div>
+                {{-- Las líneas libres (mano de obra, portes...) solo en ventas: lo que se compra va al almacén --}}
+                @if (!$esCompra)
                 <div class="fila-anadir">
                     <span class="etiqueta-fila"><x-icono nombre="herramienta" :tam="17" /> Línea libre</span>
                     <input type="text" name="libre_descripcion" maxlength="255" class="campo-flexible" aria-label="Concepto de la línea libre"
@@ -256,6 +304,7 @@
                            value="{{ old('libre_precio') }}">
                     <button type="submit" name="accion" value="anadir_libre" class="boton boton-claro boton-alto"><x-icono nombre="mas" :tam="16" /> Añadir línea libre</button>
                 </div>
+                @endif
                 <div class="fila-anadir">
                     <span class="etiqueta-fila"><x-icono nombre="nota" :tam="17" /> Observación</span>
                     <input type="text" name="observacion" maxlength="255" class="campo-flexible" aria-label="Texto de la observación"
@@ -280,14 +329,28 @@
 </form>
 
 {{-- SUGERENCIAS PARA LOS BUSCADORES (el navegador las enseña al escribir) --}}
-<datalist id="lista-clientes">
-    @foreach ($clientes as $cli)
-        <option value="{{ $cli->textoSugerencia() }}"></option>
-    @endforeach
-</datalist>
-<datalist id="lista-productos">
-    @foreach ($productos as $pro)
-        <option value="{{ $pro->codigo }} | {{ $pro->nombre }} ({{ euros($pro->precio_venta) }}, stock: {{ $pro->stock }})"></option>
-    @endforeach
-</datalist>
+@if ($esCompra)
+    <datalist id="lista-proveedores">
+        @foreach ($proveedores as $prov)
+            <option value="{{ $prov->textoSugerencia() }}"></option>
+        @endforeach
+    </datalist>
+    {{-- En los pedidos a proveedor se enseña el precio de compra y el mínimo (para saber cuánto pedir) --}}
+    <datalist id="lista-productos">
+        @foreach ($productos as $pro)
+            <option value="{{ $pro->codigo }} | {{ $pro->nombre }} (compra {{ euros($pro->precio_compra) }}, stock: {{ $pro->stock }}, mínimo: {{ $pro->stock_minimo }})"></option>
+        @endforeach
+    </datalist>
+@else
+    <datalist id="lista-clientes">
+        @foreach ($clientes as $cli)
+            <option value="{{ $cli->textoSugerencia() }}"></option>
+        @endforeach
+    </datalist>
+    <datalist id="lista-productos">
+        @foreach ($productos as $pro)
+            <option value="{{ $pro->codigo }} | {{ $pro->nombre }} ({{ euros($pro->precio_venta) }}, stock: {{ $pro->stock }})"></option>
+        @endforeach
+    </datalist>
+@endif
 @endsection

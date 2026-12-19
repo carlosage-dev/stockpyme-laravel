@@ -21,11 +21,12 @@ class PedidoClienteController extends Controller
         $buscar = trim((string) $request->query('buscar', ''));
         $estado = array_key_exists($request->query('estado'), PedidoCliente::ESTADOS) ? $request->query('estado') : '';
 
-        $pedidos = PedidoCliente::with('presupuesto')
-            ->buscar($buscar)
-            ->when($estado != '', fn ($q) => $q->where('estado', $estado))
-            ->orderByDesc('anio')->orderByDesc('secuencia')
-            ->get();
+        // La consulta se va montando por partes: el filtro de estado solo se añade si se ha elegido uno
+        $consulta = PedidoCliente::with('presupuesto')->buscar($buscar);
+        if ($estado != '') {
+            $consulta->where('estado', $estado);
+        }
+        $pedidos = $consulta->orderByDesc('anio')->orderByDesc('secuencia')->get();
 
         $totalesEstado = PedidoCliente::buscar($buscar)->selectRaw('estado, count(*) as cuantos')->groupBy('estado')
             ->pluck('cuantos', 'estado')->all() + array_fill_keys(array_keys(PedidoCliente::ESTADOS), 0);
@@ -166,7 +167,13 @@ class PedidoClienteController extends Controller
         foreach ($pendientes as $linea) {
             $salen[$linea->id_linea] = $request->has('vacio') ? 0 : max(0, min($linea->falta, $linea->stock));
         }
-        $hayFaltaDeStock = $pendientes->contains(fn ($linea) => $linea->stock < $linea->falta);
+        // ¿Hay algún producto del que no tengamos todo lo que falta?
+        $hayFaltaDeStock = false;
+        foreach ($pendientes as $linea) {
+            if ($linea->stock < $linea->falta) {
+                $hayFaltaDeStock = true;
+            }
+        }
 
         return view('pedidos.servir', compact('pedido', 'pendientes', 'lineasLibres', 'salen', 'hayFaltaDeStock'));
     }
@@ -204,7 +211,7 @@ class PedidoClienteController extends Controller
 
         // Si quedan productos por servir, hay que sacar al menos uno.
         // (Si el pedido solo tiene líneas libres, el botón sirve para marcarlo como servido)
-        if (count($errores) == 0 && count($cantidades) == 0 && $pendientes->isNotEmpty()) {
+        if (count($errores) == 0 && count($cantidades) == 0 && count($pendientes) > 0) {
             $errores[] = 'No has puesto nada en "Sale ahora": escribe al menos una cantidad mayor que 0.';
         }
         if (count($errores) > 0) {
@@ -279,14 +286,19 @@ class PedidoClienteController extends Controller
     private function lineasParaServir(PedidoCliente $pedido): array
     {
         $lineas = $pedido->lineas()->with('producto')->get();
-        $pendientes = $lineas->where('tipo', 'producto')
-            ->filter(fn ($linea) => $linea->cantidad_servida < $linea->cantidad)
-            ->each(function ($linea) {
+        $pendientes = [];
+        $lineasLibres = 0;
+        foreach ($lineas as $linea) {
+            if ($linea->tipo == 'libre') {
+                $lineasLibres++;
+            } elseif ($linea->tipo == 'producto' && $linea->cantidad_servida < $linea->cantidad) {
                 // Las cantidades de producto son enteras, pero la columna es decimal ("10.00"): (int) las deja en 10
                 $linea->falta = (int) $linea->cantidad - (int) $linea->cantidad_servida;
                 $linea->stock = (int) $linea->producto->stock;
-            });
-        return [$pendientes->values(), $lineas->where('tipo', 'libre')->count()];
+                $pendientes[] = $linea;
+            }
+        }
+        return [$pendientes, $lineasLibres];
     }
 
     private function editor(array $borrador, ?PedidoCliente $pedido)

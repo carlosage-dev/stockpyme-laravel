@@ -156,7 +156,13 @@ class ImportarController extends Controller
             return redirect()->route('importar');
         }
 
-        $correctos = array_filter($importacion['registros'], fn ($reg) => $this->esCorrecto($reg));
+        // Solo las filas sin errores (se mantiene el número de fila como clave)
+        $correctos = [];
+        foreach ($importacion['registros'] as $n => $reg) {
+            if ($this->esCorrecto($reg)) {
+                $correctos[$n] = $reg;
+            }
+        }
         $numErrores = count($importacion['registros']) - count($correctos);
         if (count($correctos) == 0) {
             return redirect()->route('importar')->withErrors(['No hay ninguna fila correcta para importar.']);
