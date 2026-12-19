@@ -13,6 +13,7 @@ return [
     'boolean' => ':Attribute debe ser sí o no.',
     'confirmed' => 'Las dos contraseñas no coinciden.',
     'date' => ':Attribute no es una fecha válida.',
+    'date_format' => ':Attribute no es una fecha válida.',
     'decimal' => ':Attribute debe tener :decimal decimales.',
     'different' => ':Attribute y :other deben ser distintos.',
     'email' => ':Attribute no es un email válido.',
@@ -49,6 +50,25 @@ return [
         'email' => [
             'unique' => 'Ya hay un usuario con ese email.',
         ],
+        'codigo' => [
+            'unique' => 'Ya existe un producto con ese código.',
+        ],
+        'foto' => [
+            'image' => 'La foto tiene que ser una imagen JPG, PNG o WEBP.',
+            'mimes' => 'La foto tiene que ser una imagen JPG, PNG o WEBP.',
+            'max' => 'La foto pesa demasiado: como mucho 5 MB.',
+            'uploaded' => 'La foto pesa más de lo que deja subir el servidor. Elige una más pequeña.',
+        ],
+        'archivo' => [
+            'required' => 'No has elegido ningún archivo.',
+            'extensions' => 'Solo se admiten archivos .xlsx, .xls o .csv.',
+            'max' => 'El archivo no puede pasar de 2 MB.',
+            'uploaded' => 'El archivo pesa más de lo que deja subir el servidor.',
+        ],
+        'cantidad' => [
+            'min' => 'La cantidad debe ser un número entero mayor que 0.',
+            'integer' => 'La cantidad debe ser un número entero mayor que 0.',
+        ],
     ],
 
     // Nombre de cada campo en los mensajes (en vez del name="..." del formulario)
@@ -57,5 +77,20 @@ return [
         'email' => 'el email',
         'password' => 'la contraseña',
         'rol' => 'el rol',
+        'codigo' => 'el código',
+        'id_categoria' => 'la categoría',
+        'id_proveedor' => 'el proveedor',
+        'precio_compra' => 'el precio de compra',
+        'precio_venta' => 'el precio de venta',
+        'stock' => 'el stock',
+        'stock_minimo' => 'el stock mínimo',
+        'foto' => 'la foto',
+        'producto' => 'el producto',
+        'tipo' => 'el tipo',
+        'cantidad' => 'la cantidad',
+        'observaciones' => 'las observaciones',
+        'archivo' => 'el archivo',
+        'desde' => 'la fecha "desde"',
+        'hasta' => 'la fecha "hasta"',
     ],
 ];

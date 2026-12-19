@@ -6,12 +6,12 @@ Aplicación web para que una pequeña empresa lleve su **almacén, ventas y comp
 
 Es la versión en **Laravel** de [StockPyme](https://github.com/carlosage-dev/stockpyme), que hice primero en PHP sin framework. Aquí el framework se encarga del login, las rutas, la validación y la base de datos, y el código queda más corto y más fácil de leer.
 
-> 🚧 **En construcción: fase 1 de 6.** Ya funcionan el login, los roles y la gestión de usuarios. El resto de apartados se van pasando fase a fase.
+> 🚧 **En construcción: fase 2 de 6.** Ya funcionan el login, los roles, los usuarios y todo el inventario (productos con foto, movimientos e importar/exportar Excel). El resto de apartados se van pasando fase a fase.
 
 | Fase | Qué incluye | Estado |
 |---|---|---|
 | 1 | Docker, base de datos (15 tablas), datos de prueba, login, roles y usuarios | ✅ |
-| 2 | Inventario: productos con foto, movimientos, importar y exportar Excel | ⏳ |
+| 2 | Inventario: productos con foto, movimientos, importar y exportar Excel | ✅ |
 | 3 | Ventas: clientes, presupuestos, pedidos y PDF | ⏳ |
 | 4 | Compras: proveedores, pedidos a proveedor y recepciones | ⏳ |
 | 5 | Facturas e informes con gráficos | ⏳ |
@@ -43,6 +43,8 @@ En la pantalla de login hay dos botones para entrar con un clic:
 | Administrador | admin@stockpyme.test | demo1234 | Todo |
 | Empleado | empleado@stockpyme.test | demo1234 | No ve precios de compra, no toca productos ni compras, no gestiona usuarios |
 
+Para probar el importador, en la carpeta [`ejemplos/`](ejemplos) hay dos Excel desordenados a propósito (filas vacías, precios con €, códigos repetidos…).
+
 ### Comandos útiles
 
 ```bash
@@ -59,7 +61,10 @@ docker compose exec app php artisan migrate:fresh --seed   # rehacer las tablas 
 
 - **Laravel 13** con **PHP 8.4**, vistas **Blade** y CSS propio (sin frameworks de CSS ni de JavaScript).
 - **MariaDB 11.4** en Docker. Las 15 tablas se crean con **migraciones** y se rellenan con **seeders**.
-- **Login propio** con `Auth::attempt`, máximo 5 intentos por minuto y dos roles (administrador y empleado) con un middleware `admin`.
+- **Login propio** con `Auth::attempt`, máximo 5 intentos fallidos por minuto y dos roles (administrador y empleado) con un middleware `admin`.
+- **Stock siempre cuadrado**: el stock solo cambia con movimientos de entrada o salida, dentro de una transacción, y una salida nunca deja el stock en negativo.
+- **Excel** con [PhpSpreadsheet](https://github.com/PHPOffice/PhpSpreadsheet): el importador limpia los datos (precios con €, códigos en minúsculas, categorías sin tilde…), deja corregir las filas con errores antes de guardar y avisa de lo que va a cambiar. Las exportaciones llevan fórmulas, totales y filtros.
+- **Fotos de producto** guardadas fuera de `public/`: solo se ven con la sesión iniciada.
 - **Tests** con PHPUnit sobre SQLite en memoria (nunca tocan tus datos). GitHub los pasa solo en cada commit.
 - **Docker**: imagen oficial `php:8.4-apache` + MariaDB + phpMyAdmin. Al arrancar crea el `.env`, las tablas y los datos de prueba.
 
@@ -70,11 +75,13 @@ docker compose exec app php artisan migrate:fresh --seed   # rehacer las tablas 
 | `routes/web.php` | Todas las direcciones de la aplicación |
 | `app/Http/Controllers` | Lo que hace cada página |
 | `app/Models` | Una clase por tabla, con sus relaciones |
+| `app/Excel` | Importar y exportar Excel (limpieza de datos incluida) |
 | `database/migrations` | Cómo se crea cada tabla |
 | `database/seeders` | Los datos de prueba |
 | `resources/views` | Las páginas (Blade) |
 | `public/css/estilos.css` | El diseño |
 | `tests` | Los tests |
+| `ejemplos/` | Excel de prueba para el importador |
 | `docker/` y `compose.yaml` | La configuración de Docker |
 
 ---

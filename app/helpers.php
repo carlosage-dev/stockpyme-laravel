@@ -15,3 +15,27 @@ function cantidad($numero): string
     $texto = number_format((float) $numero, 2, ',', '.');
     return rtrim(rtrim($texto, '0'), ',');
 }
+
+// Escapa un texto para el HTML y marca con <mark> lo que coincide con la búsqueda.
+// En Blade se pinta con {!! !!} (sin escapar otra vez), porque el escape ya lo hace esta función:
+//   {!! resaltar($producto->nombre, $buscar) !!}
+// resaltar("Panel LED 60x60", "led")  ->  "Panel <mark>LED</mark> 60x60"
+function resaltar($texto, ?string $busqueda): string
+{
+    $texto = e((string) $texto);
+    if ($busqueda === null || $busqueda === '') {
+        return $texto;
+    }
+    $patron = '/' . preg_quote(e($busqueda), '/') . '/iu';
+    return preg_replace($patron, '<mark>$0</mark>', $texto);
+}
+
+// Las sugerencias de producto (datalist) tienen la forma "CÓDIGO | Nombre (stock: N)".
+// Devuelve solo el código, que es lo que va antes de la barra.
+// Si no hay barra (la persona escribió a mano), devuelve el texto tal cual.
+// codigoDeSugerencia("CAB-001 | Cable flexible (stock: 12)")  ->  "CAB-001"
+function codigoDeSugerencia(?string $texto): string
+{
+    $partes = explode('|', (string) $texto);
+    return trim($partes[0]);
+}

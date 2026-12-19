@@ -44,6 +44,9 @@
     <div class="panel-cabecera">
         <h2><x-icono nombre="paquete" :tam="19" /> Productos que hay que reponer</h2>
         <span class="contador-panel">{{ $bajoMinimo->count() }}</span>
+        <div class="panel-cabecera-extra">
+            <a href="{{ route('productos.index') }}" class="boton boton-claro boton-pequeno">Ver productos</a>
+        </div>
     </div>
 
     @if ($bajoMinimo->isEmpty())
@@ -79,6 +82,9 @@
 <section class="panel">
     <div class="panel-cabecera">
         <h2><x-icono nombre="movimientos" :tam="19" /> Últimos movimientos de stock</h2>
+        <div class="panel-cabecera-extra">
+            <a href="{{ route('movimientos.index') }}" class="boton boton-claro boton-pequeno">Ver todos</a>
+        </div>
     </div>
 
     @if ($ultimosMovimientos->isEmpty())

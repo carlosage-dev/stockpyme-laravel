@@ -38,9 +38,14 @@
                 <span class="menu-seccion">General</span>
                 <a href="{{ route('inicio') }}" class="{{ request()->routeIs('inicio') ? 'activo' : '' }}"><x-icono nombre="inicio" :tam="20" /> Inicio</a>
 
+                <span class="menu-seccion">Inventario</span>
+                <a href="{{ route('productos.index') }}" class="{{ request()->routeIs('productos.*') ? 'activo' : '' }}"><x-icono nombre="paquete" :tam="20" /> Productos</a>
+                <a href="{{ route('movimientos.index') }}" class="{{ request()->routeIs('movimientos.*') ? 'activo' : '' }}"><x-icono nombre="movimientos" :tam="20" /> Movimientos</a>
+
                 {{-- Los empleados no ven esta parte (y si escriben la URL, el middleware "admin" los para) --}}
                 @if ($usuario->esAdmin())
                     <span class="menu-seccion">Datos</span>
+                    <a href="{{ route('importar') }}" class="{{ request()->routeIs('importar*') ? 'activo' : '' }}"><x-icono nombre="subir" :tam="20" /> Importar Excel</a>
                     <a href="{{ route('usuarios.index') }}" class="{{ request()->routeIs('usuarios.*') ? 'activo' : '' }}"><x-icono nombre="escudo" :tam="20" /> Usuarios</a>
                 @endif
             </nav>
