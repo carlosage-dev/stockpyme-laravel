@@ -2,7 +2,9 @@
 
 use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ExportarController;
+use App\Http\Controllers\FacturaController;
 use App\Http\Controllers\ImportarController;
+use App\Http\Controllers\InformeController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MovimientoController;
@@ -64,6 +66,16 @@ Route::middleware('auth')->group(function () {
     Route::get('/pedidos/{pedido}/cancelar', [PedidoClienteController::class, 'confirmarCancelacion'])->name('pedidos.cancelar');
     Route::post('/pedidos/{pedido}/cancelar', [PedidoClienteController::class, 'cancelar']);
     Route::get('/pedidos/{pedido}/pdf', [PedidoClienteController::class, 'pdf'])->name('pedidos.pdf');
+
+    // Facturas: se crean desde un pedido servido y no se cambian ni se borran (solo index y show del resource)
+    Route::get('/pedidos/{pedido}/facturar', [FacturaController::class, 'create'])->name('facturas.create');
+    Route::post('/pedidos/{pedido}/facturar', [FacturaController::class, 'store'])->name('facturas.store');
+    Route::resource('facturas', FacturaController::class)->only(['index', 'show']);
+    Route::post('/facturas/{factura}/cobro', [FacturaController::class, 'cobro'])->name('facturas.cobro');
+    Route::get('/facturas/{factura}/pdf', [FacturaController::class, 'pdf'])->name('facturas.pdf');
+
+    // Informes con gráficos (el empleado ve el valor del stock a precio de venta)
+    Route::get('/informes', [InformeController::class, 'index'])->name('informes');
 
     // ---------- Solo administradores ----------
     Route::middleware('admin')->group(function () {

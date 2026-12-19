@@ -1,7 +1,7 @@
 {{--
-    PLANTILLA DEL PDF de presupuestos, pedidos y pedidos a proveedor. La convierte en PDF App\Documentos\Pdf (con Dompdf).
-    Necesita: $tipo ("presupuesto", "pedido" o "compra"), $doc (Presupuesto, PedidoCliente o PedidoProveedor, con sus líneas),
-              $totales y $logo
+    PLANTILLA DEL PDF de presupuestos, pedidos, pedidos a proveedor y facturas. La convierte en PDF App\Documentos\Pdf (con Dompdf).
+    Necesita: $tipo ("presupuesto", "pedido", "compra" o "factura"),
+              $doc (Presupuesto, PedidoCliente, PedidoProveedor o Factura, con sus líneas), $totales y $logo
 
     OJO: Dompdf entiende CSS sencillo (como el de hace unos años): nada de flex ni grid.
     Por eso todo se coloca con TABLAS, y los estilos van aquí dentro (no lee estilos.css).
@@ -9,7 +9,15 @@
 @php
     $esPresupuesto = ($tipo == 'presupuesto');
     $esCompra = ($tipo == 'compra');       // pedido a proveedor: en la caja va el proveedor en vez del cliente
-    $titulos = ['presupuesto' => 'PRESUPUESTO', 'pedido' => 'PEDIDO', 'compra' => 'PEDIDO DE COMPRA'];
+    $esFactura = ($tipo == 'factura');     // factura: desglose del IVA, vencimiento y forma de pago
+    $titulos = ['presupuesto' => 'PRESUPUESTO', 'pedido' => 'PEDIDO', 'compra' => 'PEDIDO DE COMPRA', 'factura' => 'FACTURA'];
+    $tituloDatos = 'Datos del pedido';
+    if ($esPresupuesto) {
+        $tituloDatos = 'Datos del presupuesto';
+    }
+    if ($esFactura) {
+        $tituloDatos = 'Datos de la factura';
+    }
     $empresa = config('empresa');          // config/empresa.php: los datos de la empresa que sale en el PDF
 @endphp
 <!DOCTYPE html>
@@ -64,6 +72,16 @@
     .firma { margin-top: 30px; page-break-inside: avoid; }
     .firma td { width: 50%; padding-right: 20px; font-size: 8pt; color: #555; }
     .firma .raya { border-bottom: 0.75pt solid #999; height: 45px; }
+
+    /* Factura: desglose del IVA (a la izquierda de los totales) y forma de pago */
+    .bloque-final { margin-top: 12px; }
+    .bloque-final td.izquierda { width: 55%; padding-right: 16px; }
+    .desglose th { background: #eef2f6; color: #444; font-size: 7.5pt; padding: 4px 5px; text-align: left; }
+    .desglose th.numero { text-align: right; }
+    .desglose td { padding: 4px 5px; border-bottom: 0.5pt solid #e2e8f0; }
+    .bloque-final .totales { width: 100%; margin: 0; }
+    .pago { margin-top: 10px; padding: 8px 10px; border: 0.75pt solid #d5dde6; }
+    .pago h4 { margin: 0 0 4px; font-size: 7.5pt; color: #666; text-transform: uppercase; }
 
     /* Pie fijo: se repite en todas las páginas (bottom negativo = dentro del margen de abajo) */
     #pie { position: fixed; bottom: -14mm; left: 0; right: 0; height: 8mm; font-size: 7.5pt; color: #777;
@@ -133,7 +151,7 @@
         </td>
         <td class="hueco"></td>
         <td class="caja">
-            <h4>Datos {{ $esPresupuesto ? 'del presupuesto' : 'del pedido' }}</h4>
+            <h4>{{ $tituloDatos }}</h4>
             <table class="datos">
                 <tr>
                     <td class="etiqueta">Número</td>
@@ -147,6 +165,15 @@
                     <tr>
                         <td class="etiqueta">Válido hasta</td>
                         <td>{{ $doc->fechaValidez()->format('d/m/Y') }} ({{ $doc->validez_dias }} días)</td>
+                    </tr>
+                @elseif ($esFactura)
+                    <tr>
+                        <td class="etiqueta">Vencimiento</td>
+                        <td>{{ $doc->vencimiento->format('d/m/Y') }}</td>
+                    </tr>
+                    <tr>
+                        <td class="etiqueta">Su pedido</td>
+                        <td>{{ $doc->pedido->numero }}</td>
                     </tr>
                 @elseif (!$esCompra && $doc->vieneDePresupuesto())
                     <tr>
@@ -192,6 +219,37 @@
     </tbody>
 </table>
 
+@if ($esFactura)
+{{-- FACTURA: desglose del IVA a la izquierda (base, % y cuota de cada tipo: lo pide la ley) y totales a la derecha --}}
+<table class="bloque-final">
+    <tr>
+        <td class="izquierda">
+            <table class="desglose">
+                <tr>
+                    <th>Tipo de IVA</th>
+                    <th class="numero">Base imponible</th>
+                    <th class="numero">Cuota</th>
+                </tr>
+                @foreach ($totales['ivas'] as $tipoIva => $importeIva)
+                    <tr>
+                        <td>{{ $tipoIva }} %</td>
+                        <td class="numero">{{ euros($totales['bases_por_iva'][$tipoIva]) }}</td>
+                        <td class="numero">{{ euros($importeIva) }}</td>
+                    </tr>
+                @endforeach
+            </table>
+            <div class="pago">
+                <h4>Forma de pago</h4>
+                {{ $doc->textoFormaPago() }}, con vencimiento el {{ $doc->vencimiento->format('d/m/Y') }}.
+                @if ($doc->forma_pago == 'transferencia')
+                    <br>IBAN: {{ $empresa['iban'] }}
+                    <br>Concepto: {{ $doc->numero }}
+                @endif
+            </div>
+        </td>
+        <td>
+@endif
+
 {{-- TOTALES --}}
 <table class="totales">
     <tr>
@@ -209,6 +267,12 @@
         <td class="numero">{{ euros($totales['total']) }}</td>
     </tr>
 </table>
+
+@if ($esFactura)
+        </td>
+    </tr>
+</table>
+@endif
 
 @if ($doc->condiciones)
     <div class="condiciones">

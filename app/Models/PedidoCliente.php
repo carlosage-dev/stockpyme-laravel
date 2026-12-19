@@ -2,9 +2,12 @@
 
 namespace App\Models;
 
+use App\Documentos\Calculo;
 use App\Models\Traits\TieneLineas;
 use App\Models\Traits\TieneNumero;
 use Illuminate\Database\Eloquent\Model;
+use Illuminate\Database\QueryException;
+use Illuminate\Support\Carbon;
 use Illuminate\Support\Facades\DB;
 use RuntimeException;
 
@@ -86,6 +89,12 @@ class PedidoCliente extends Model
         return $this->estado == 'pendiente' || $this->estado == 'parcial';
     }
 
+    // Se factura cuando está servido entero y todavía no tiene factura
+    public function puedeFacturarse(): bool
+    {
+        return $this->estado == 'servido' && !$this->factura;
+    }
+
     public function textoEstado(): string
     {
         return self::ESTADOS[$this->estado] ?? $this->estado;
@@ -154,6 +163,75 @@ class PedidoCliente extends Model
             });
         } catch (RuntimeException $e) {
             // Al lanzar la excepción dentro de DB::transaction, Laravel deshace todo (rollback)
+            return null;
+        }
+    }
+
+    // FACTURAR: crea la factura de este pedido. Todo en una TRANSACCIÓN:
+    //   1. vuelve a leer el pedido BLOQUEADO y comprueba que está servido y sin factura
+    //   2. le da el número FAC-0001/2026 (el año es el de la fecha de la factura)
+    //   3. guarda la cabecera: copia del pedido + NIF/dirección (completados si faltaban) + vencimiento y totales
+    //   4. copia las líneas del pedido, en el mismo orden
+    //   $datos = ['cliente_nif' => ..., 'cliente_direccion' => ..., 'vencimiento' => '2027-01-18', 'forma_pago' => 'transferencia']
+    //   La fecha de la factura es hoy. Solo los datos de ejemplo (EjemplosSeeder) traen otra en $datos['fecha'].
+    // Devuelve la factura, o null si no se ha podido (otra persona la acaba de crear, por ejemplo).
+    public function facturar(array $datos, ?int $idUsuario): ?Factura
+    {
+        try {
+            return DB::transaction(function () use ($datos, $idUsuario) {
+                $pedido = PedidoCliente::lockForUpdate()->find($this->id_pedido_cliente);
+                if (!$pedido || !$pedido->puedeFacturarse()) {
+                    throw new RuntimeException('El pedido no se puede facturar');
+                }
+
+                $fecha = today();
+                if (isset($datos['fecha'])) {
+                    $fecha = Carbon::parse($datos['fecha']);
+                }
+                [$secuencia, $numero] = Factura::siguienteNumero($fecha->year);
+                $totales = Calculo::totales($pedido->lineas);
+
+                $factura = Factura::create([
+                    'anio' => $fecha->year,
+                    'secuencia' => $secuencia,
+                    'numero' => $numero,
+                    'fecha' => $fecha->toDateString(),
+                    'vencimiento' => $datos['vencimiento'],
+                    'forma_pago' => $datos['forma_pago'],
+                    'estado' => 'pendiente',
+                    'id_pedido_cliente' => $pedido->id_pedido_cliente,
+                    'id_cliente' => $pedido->id_cliente,
+                    'cliente_nombre' => $pedido->cliente_nombre,
+                    'cliente_nif' => $datos['cliente_nif'],
+                    'cliente_direccion' => $datos['cliente_direccion'],
+                    'cliente_email' => $pedido->cliente_email,
+                    'cliente_telefono' => $pedido->cliente_telefono,
+                    'condiciones' => $pedido->condiciones,
+                    'base' => $totales['base'],
+                    'cuota_iva' => $totales['cuota_iva'],
+                    'total' => $totales['total'],
+                    'id_usuario' => $idUsuario,
+                ]);
+
+                foreach ($pedido->lineas as $linea) {
+                    $factura->lineas()->create([
+                        'orden' => $linea->orden,
+                        'tipo' => $linea->tipo,
+                        'id_producto' => $linea->id_producto,
+                        'codigo' => $linea->codigo,
+                        'descripcion' => $linea->descripcion,
+                        'cantidad' => $linea->cantidad,
+                        'precio_unitario' => $linea->precio_unitario,
+                        'descuento' => $linea->descuento,
+                        'iva' => $linea->iva,
+                    ]);
+                }
+                return $factura;
+            });
+        } catch (RuntimeException $e) {
+            return null;
+        } catch (QueryException $e) {
+            // Por ejemplo, si dos personas pulsan a la vez: el UNIQUE de id_pedido_cliente en facturas lo impide
             return null;
         }
     }

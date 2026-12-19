@@ -32,9 +32,9 @@ class DocumentosSeeder extends Seeder
             'id_usuario' => $admin->id_usuario,
         ]);
         $presupuesto->lineas()->createMany([
-            $this->lineaProducto(1, 'CAB-001', 2),
+            self::lineaProducto(1, 'CAB-001', 2),
             ['orden' => 2, 'tipo' => 'observacion', 'descripcion' => 'Cuadro eléctrico de la planta baja:'],
-            $this->lineaProducto(3, 'PRO-001', 4, 10),
+            self::lineaProducto(3, 'PRO-001', 4, 10),
             ['orden' => 4, 'tipo' => 'libre', 'descripcion' => 'Mano de obra: instalación y conexionado (horas)',
              'cantidad' => 3, 'precio_unitario' => 35.00],
         ]);
@@ -47,8 +47,8 @@ class DocumentosSeeder extends Seeder
             'condiciones' => 'Entregar en almacén de 8:00 a 14:00.', 'id_usuario' => $admin->id_usuario,
         ]);
         $compra->lineas()->createMany([
-            $this->lineaProducto(1, 'CAB-002', 10, 0, 'precio_compra'),
-            $this->lineaProducto(2, 'PRO-002', 6, 0, 'precio_compra'),
+            self::lineaProducto(1, 'CAB-002', 10, 0, 'precio_compra'),
+            self::lineaProducto(2, 'PRO-002', 6, 0, 'precio_compra'),
             ['orden' => 3, 'tipo' => 'observacion', 'descripcion' => 'Si no hay stock del diferencial, avisar antes de enviar.'],
         ]);
         $compra->update(['total' => $compra->calcularTotales()['total']]);
@@ -63,15 +63,16 @@ class DocumentosSeeder extends Seeder
             'condiciones' => 'Recoge en tienda.', 'id_usuario' => $admin->id_usuario,
         ]);
         $pedido->lineas()->createMany([
-            $this->lineaProducto(1, 'MEC-001', 20),
-            $this->lineaProducto(2, 'MEC-002', 20),
+            self::lineaProducto(1, 'MEC-001', 20),
+            self::lineaProducto(2, 'MEC-002', 20),
             ['orden' => 3, 'tipo' => 'observacion', 'descripcion' => 'Mismo acabado blanco que el pedido anterior.'],
         ]);
         $pedido->update(['total' => $pedido->calcularTotales()['total']]);
     }
 
-    // Línea de tipo producto: copia código, nombre y precio del producto (de venta o de compra)
-    private function lineaProducto(int $orden, string $codigo, int $cantidad, float $descuento = 0, string $precio = 'precio_venta'): array
+    // Línea de tipo producto: copia código, nombre y precio del producto (de venta o de compra).
+    // Es "public static" para usarla también desde EjemplosSeeder: DocumentosSeeder::lineaProducto(...)
+    public static function lineaProducto(int $orden, string $codigo, int $cantidad, float $descuento = 0, string $precio = 'precio_venta'): array
     {
         $producto = Producto::where('codigo', $codigo)->first();
         return [

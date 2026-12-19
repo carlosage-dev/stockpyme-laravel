@@ -59,7 +59,12 @@ class ClienteController extends Controller
         }
         $importePedidos = $pedidos->where('estado', '!=', 'cancelado')->sum('total');
 
-        return view('clientes.show', compact('cliente', 'presupuestos', 'pedidos', 'presupuestosAbiertos', 'importePedidos'));
+        // Facturas y lo que todavía nos debe (las que no están cobradas)
+        $facturas = $cliente->facturas()->with('pedido')->orderByDesc('anio')->orderByDesc('secuencia')->get();
+        $pendienteCobro = $facturas->where('estado', 'pendiente')->sum('total');
+
+        return view('clientes.show', compact('cliente', 'presupuestos', 'pedidos', 'presupuestosAbiertos', 'importePedidos',
+                                             'facturas', 'pendienteCobro'));
     }
 
     // GET /clientes/{cliente}/edit

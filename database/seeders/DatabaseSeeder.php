@@ -15,5 +15,11 @@ class DatabaseSeeder extends Seeder
             InventarioSeeder::class,
             DocumentosSeeder::class,
         ]);
+
+        // Datos de ejemplo (un año de movimientos, facturas...) para la demo.
+        // En los tests NO: los tests cuentan con los datos de prueba justos de arriba.
+        if (!app()->runningUnitTests()) {
+            $this->call(EjemplosSeeder::class);
+        }
     }
 }

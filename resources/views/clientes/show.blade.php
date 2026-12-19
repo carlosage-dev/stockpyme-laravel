@@ -115,6 +115,43 @@
     @endif
 </section>
 
+{{-- FACTURAS --}}
+<section class="panel">
+    <div class="panel-cabecera">
+        <h2><x-icono nombre="factura" :tam="19" /> Facturas</h2>
+        <span class="contador-panel">{{ $facturas->count() }}</span>
+        @if ($pendienteCobro > 0)
+            <div class="panel-cabecera-extra">
+                <span class="texto-fuerte">Pendiente de cobro: {{ euros($pendienteCobro) }}</span>
+            </div>
+        @endif
+    </div>
+    @if ($facturas->isEmpty())
+        <div class="vacio"><p>Este cliente todavía no tiene facturas.</p></div>
+    @else
+        <table>
+            <tr>
+                <th>Número</th>
+                <th>Fecha</th>
+                <th>Pedido</th>
+                <th>Vencimiento</th>
+                <th>Estado</th>
+                <th class="numero">Total</th>
+            </tr>
+            @foreach ($facturas as $fac)
+                <tr>
+                    <td><a href="{{ route('facturas.show', $fac) }}" class="codigo">{{ $fac->numero }}</a></td>
+                    <td class="texto-gris">{{ $fac->fecha->format('d/m/Y') }}</td>
+                    <td><a href="{{ route('pedidos.show', $fac->id_pedido_cliente) }}" class="codigo">{{ $fac->pedido->numero }}</a></td>
+                    <td class="texto-gris">{{ $fac->vencimiento->format('d/m/Y') }}</td>
+                    <td><span class="estado estado-{{ $fac->estadoVisible() }}">{{ $fac->textoEstado() }}</span></td>
+                    <td class="numero"><b>{{ euros($fac->total) }}</b></td>
+                </tr>
+            @endforeach
+        </table>
+    @endif
+</section>
+
 {{-- PRESUPUESTOS --}}
 <section class="panel">
     <div class="panel-cabecera">

@@ -1,4 +1,4 @@
-{{-- TABLA DE LÍNEAS (solo lectura), común a presupuestos y pedidos.
+{{-- TABLA DE LÍNEAS (solo lectura), común a presupuestos, pedidos y facturas.
      Necesita $lineas. Con ['conServido' => true] añade la columna "Servido" (en el detalle de un pedido)
      y con ['conRecibido' => true] la columna "Recibido" (en el detalle de un pedido a proveedor) --}}
 @php

@@ -46,14 +46,18 @@
                 <a href="{{ route('clientes.index') }}" class="{{ request()->routeIs('clientes.*') ? 'activo' : '' }}"><x-icono nombre="clientes" :tam="20" /> Clientes</a>
                 <a href="{{ route('presupuestos.index') }}" class="{{ request()->routeIs('presupuestos.*') ? 'activo' : '' }}"><x-icono nombre="documento" :tam="20" /> Presupuestos</a>
                 <a href="{{ route('pedidos.index') }}" class="{{ request()->routeIs('pedidos.*') ? 'activo' : '' }}"><x-icono nombre="carrito" :tam="20" /> Pedidos</a>
+                <a href="{{ route('facturas.index') }}" class="{{ request()->routeIs('facturas.*') ? 'activo' : '' }}"><x-icono nombre="factura" :tam="20" /> Facturas</a>
 
                 {{-- Los empleados no ven esta parte (y si escriben la URL, el middleware "admin" los para) --}}
                 @if ($usuario->esAdmin())
                     <span class="menu-seccion">Compras</span>
                     <a href="{{ route('proveedores.index') }}" class="{{ request()->routeIs('proveedores.*') ? 'activo' : '' }}"><x-icono nombre="camion" :tam="20" /> Proveedores</a>
                     <a href="{{ route('compras.index') }}" class="{{ request()->routeIs('compras.*') ? 'activo' : '' }}"><x-icono nombre="lista" :tam="20" /> Pedidos a proveedor</a>
+                @endif
 
-                    <span class="menu-seccion">Datos</span>
+                <span class="menu-seccion">Datos</span>
+                <a href="{{ route('informes') }}" class="{{ request()->routeIs('informes') ? 'activo' : '' }}"><x-icono nombre="grafico" :tam="20" /> Informes</a>
+                @if ($usuario->esAdmin())
                     <a href="{{ route('importar') }}" class="{{ request()->routeIs('importar*') ? 'activo' : '' }}"><x-icono nombre="subir" :tam="20" /> Importar Excel</a>
                     <a href="{{ route('usuarios.index') }}" class="{{ request()->routeIs('usuarios.*') ? 'activo' : '' }}"><x-icono nombre="escudo" :tam="20" /> Usuarios</a>
                 @endif

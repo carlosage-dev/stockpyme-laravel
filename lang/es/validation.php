@@ -82,6 +82,20 @@ return [
         'albaran' => [
             'max' => 'El número de albarán no puede tener más de 100 caracteres.',
         ],
+        'cliente_nif' => [
+            'required' => 'Escribe el NIF/CIF del cliente: en una factura es obligatorio.',
+        ],
+        'cliente_direccion' => [
+            'required' => 'Escribe la dirección del cliente: en una factura es obligatoria.',
+        ],
+        'vencimiento' => [
+            'after_or_equal' => 'El vencimiento no puede ser anterior a hoy, que es la fecha de la factura.',
+            'before_or_equal' => 'El vencimiento no puede ser dentro de más de un año.',
+        ],
+        'fecha_cobro' => [
+            'after_or_equal' => 'La fecha de cobro no puede ser anterior a la fecha de la factura.',
+            'before_or_equal' => 'La fecha de cobro no puede ser posterior a hoy.',
+        ],
     ],
 
     // Nombre de cada campo en los mensajes (en vez del name="..." del formulario)
@@ -110,5 +124,10 @@ return [
         'direccion' => 'la dirección',
         'cif' => 'el CIF/NIF',
         'contacto' => 'la persona de contacto',
+        'cliente_nif' => 'el NIF/CIF del cliente',
+        'cliente_direccion' => 'la dirección del cliente',
+        'vencimiento' => 'el vencimiento',
+        'forma_pago' => 'la forma de pago',
+        'fecha_cobro' => 'la fecha de cobro',
     ],
 ];

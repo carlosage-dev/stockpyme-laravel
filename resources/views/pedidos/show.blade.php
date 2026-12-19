@@ -24,6 +24,12 @@
         @if ($pedido->puedeServirse())
             <a href="{{ route('pedidos.servir', $pedido) }}" class="boton boton-exito"><x-icono nombre="enviar" :tam="16" /> Servir</a>
         @endif
+        {{-- Factura: se crea cuando el pedido está servido entero (1 pedido = 1 factura) --}}
+        @if ($pedido->puedeFacturarse())
+            <a href="{{ route('facturas.create', $pedido) }}" class="boton boton-exito"><x-icono nombre="factura" :tam="16" /> Crear factura</a>
+        @elseif ($pedido->factura)
+            <a href="{{ route('facturas.show', $pedido->factura) }}" class="boton"><x-icono nombre="factura" :tam="16" /> Ver factura</a>
+        @endif
     </div>
 </div>
 
@@ -49,6 +55,11 @@
             @break
         @case('servido')
             <x-icono nombre="check" :tam="17" /> Servido: todo lo pedido está entregado.
+            @if ($pedido->factura)
+                Facturado en la factura <a href="{{ route('facturas.show', $pedido->factura) }}" class="codigo">{{ $pedido->factura->numero }}</a>
+            @else
+                <small>Ya puedes hacer la factura con "Crear factura".</small>
+            @endif
             @break
         @default
             <x-icono nombre="prohibido" :tam="17" /> Cancelado: no salió nada del almacén y el stock no cambió.
