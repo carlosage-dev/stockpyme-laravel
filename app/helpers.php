@@ -39,3 +39,10 @@ function codigoDeSugerencia(?string $texto): string
     $partes = explode('|', (string) $texto);
     return trim($partes[0]);
 }
+
+// Deja el NIF/CIF en mayúsculas y sin espacios, guiones ni puntos
+//   limpiarNif(" 12.345.678-z ")  ->  "12345678Z"
+function limpiarNif(?string $nif): string
+{
+    return mb_strtoupper(str_replace([' ', '-', '.'], '', (string) $nif));
+}

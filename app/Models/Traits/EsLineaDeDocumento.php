@@ -2,15 +2,14 @@
 
 namespace App\Models\Traits;
 
+use App\Documentos\Calculo;
+
 // Lo usan las líneas de los documentos (presupuesto, pedidos y factura)
 trait EsLineaDeDocumento
 {
-    // Importe sin IVA: cantidad x precio - descuento, redondeado a 2 decimales
+    // Importe sin IVA: cantidad x precio - descuento, redondeado a 2 decimales (ver App\Documentos\Calculo)
     public function importe(): float
     {
-        if ($this->tipo === 'observacion') {
-            return 0;
-        }
-        return round($this->cantidad * $this->precio_unitario * (1 - $this->descuento / 100), 2);
+        return Calculo::importe($this);
     }
 }

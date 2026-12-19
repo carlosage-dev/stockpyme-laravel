@@ -69,6 +69,13 @@ return [
             'min' => 'La cantidad debe ser un número entero mayor que 0.',
             'integer' => 'La cantidad debe ser un número entero mayor que 0.',
         ],
+        'nif' => [
+            'required_if' => 'El NIF/CIF es obligatorio para las empresas.',
+            'unique' => 'Ya existe un cliente con ese NIF/CIF.',
+        ],
+        'telefono' => [
+            'regex' => 'El teléfono solo puede tener números, espacios y un + al principio.',
+        ],
     ],
 
     // Nombre de cada campo en los mensajes (en vez del name="..." del formulario)
@@ -92,5 +99,8 @@ return [
         'archivo' => 'el archivo',
         'desde' => 'la fecha "desde"',
         'hasta' => 'la fecha "hasta"',
+        'nif' => 'el NIF/CIF',
+        'telefono' => 'el teléfono',
+        'direccion' => 'la dirección',
     ],
 ];

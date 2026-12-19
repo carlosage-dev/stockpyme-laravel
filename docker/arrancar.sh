@@ -11,8 +11,10 @@ if [ ! -f .env ]; then
     cp .env.example .env
 fi
 
-# 2) Paquetes de PHP (si ya están instalados, tarda un segundo)
-composer install --no-interaction --no-progress
+# 2) Paquetes de PHP (si ya están instalados, tarda un segundo).
+#    --optimize-autoloader hace una lista con dónde está cada clase, así PHP
+#    no tiene que ir buscándolas por las carpetas en cada visita
+composer install --no-interaction --no-progress --optimize-autoloader
 
 # 3) Clave de la aplicación (cifra las sesiones). Solo la primera vez.
 if ! grep -q "^APP_KEY=base64" .env; then

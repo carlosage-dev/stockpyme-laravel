@@ -31,4 +31,35 @@ class Cliente extends Model
     {
         return $this->hasMany(Factura::class, 'id_cliente', 'id_cliente');
     }
+
+    public function esParticular(): bool
+    {
+        return $this->tipo == 'particular';
+    }
+
+    // Si tiene presupuestos, pedidos o facturas no se borra: su ficha es donde se consultan
+    public function tieneDocumentos(): bool
+    {
+        return $this->presupuestos()->exists() || $this->pedidos()->exists() || $this->facturas()->exists();
+    }
+
+    // Buscador del listado: nombre, NIF, email o teléfono
+    public function scopeBuscar($consulta, string $texto)
+    {
+        if ($texto == '') {
+            return $consulta;
+        }
+        return $consulta->where(function ($q) use ($texto) {
+            $q->where('nombre', 'like', "%$texto%")
+              ->orWhere('nif', 'like', "%$texto%")
+              ->orWhere('email', 'like', "%$texto%")
+              ->orWhere('telefono', 'like', "%$texto%");
+        });
+    }
+
+    // Texto de las sugerencias del editor de documentos: "#3 | Instalaciones Pérez S.L. (B12345678)"
+    public function textoSugerencia(): string
+    {
+        return '#' . $this->id_cliente . ' | ' . $this->nombre . ($this->nif ? ' (' . $this->nif . ')' : '');
+    }
 }

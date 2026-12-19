@@ -1,10 +1,13 @@
 <?php
 
+use App\Http\Controllers\ClienteController;
 use App\Http\Controllers\ExportarController;
 use App\Http\Controllers\ImportarController;
 use App\Http\Controllers\InicioController;
 use App\Http\Controllers\LoginController;
 use App\Http\Controllers\MovimientoController;
+use App\Http\Controllers\PedidoClienteController;
+use App\Http\Controllers\PresupuestoController;
 use App\Http\Controllers\ProductoController;
 use App\Http\Controllers\UsuarioController;
 use Illuminate\Support\Facades\Route;
@@ -39,6 +42,27 @@ Route::middleware('auth')->group(function () {
     Route::post('/movimientos', [MovimientoController::class, 'store'])->name('movimientos.store');
     Route::get('/movimientos/exportar', [ExportarController::class, 'movimientos'])->name('movimientos.exportar');
 
+    // Ventas: clientes, presupuestos y pedidos de cliente
+    // resource = las 7 rutas de un CRUD de una vez (index, create, store, show, edit, update, destroy)
+    Route::resource('clientes', ClienteController::class);
+    Route::get('/clientes/{cliente}/borrar', [ClienteController::class, 'confirmarBorrado'])->name('clientes.borrar');
+
+    // En presupuestos y pedidos, store y update reciben TODOS los botones del editor (ver App\Documentos\Editor)
+    Route::resource('presupuestos', PresupuestoController::class);
+    Route::get('/presupuestos/{presupuesto}/borrar', [PresupuestoController::class, 'confirmarBorrado'])->name('presupuestos.borrar');
+    Route::post('/presupuestos/{presupuesto}/estado', [PresupuestoController::class, 'cambiarEstado'])->name('presupuestos.estado');
+    Route::post('/presupuestos/{presupuesto}/pedido', [PresupuestoController::class, 'enviarAPedido'])->name('presupuestos.pedido');
+    Route::get('/presupuestos/{presupuesto}/pdf', [PresupuestoController::class, 'pdf'])->name('presupuestos.pdf');
+
+    // {pedido} = el id; Laravel busca el PedidoCliente solo (por el tipo que pone en el controlador)
+    Route::resource('pedidos', PedidoClienteController::class);
+    Route::get('/pedidos/{pedido}/borrar', [PedidoClienteController::class, 'confirmarBorrado'])->name('pedidos.borrar');
+    Route::get('/pedidos/{pedido}/servir', [PedidoClienteController::class, 'servir'])->name('pedidos.servir');
+    Route::post('/pedidos/{pedido}/servir', [PedidoClienteController::class, 'registrarServicio']);
+    Route::get('/pedidos/{pedido}/cancelar', [PedidoClienteController::class, 'confirmarCancelacion'])->name('pedidos.cancelar');
+    Route::post('/pedidos/{pedido}/cancelar', [PedidoClienteController::class, 'cancelar']);
+    Route::get('/pedidos/{pedido}/pdf', [PedidoClienteController::class, 'pdf'])->name('pedidos.pdf');
+
     // ---------- Solo administradores ----------
     Route::middleware('admin')->group(function () {
         // Crear, cambiar y borrar productos ({producto} = el id; Laravel busca el Producto solo, o da 404)
@@ -55,7 +79,6 @@ Route::middleware('auth')->group(function () {
         Route::post('/importar/volver', [ImportarController::class, 'volver'])->name('importar.volver');
         Route::post('/importar/cancelar', [ImportarController::class, 'cancelar'])->name('importar.cancelar');
 
-        // resource = las 7 rutas de un CRUD de una vez (index, create, store, show, edit, update, destroy)
         Route::resource('usuarios', UsuarioController::class)->except('show');
         Route::get('/usuarios/{usuario}/borrar', [UsuarioController::class, 'confirmarBorrado'])->name('usuarios.borrar');
     });

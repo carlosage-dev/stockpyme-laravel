@@ -42,6 +42,11 @@
                 <a href="{{ route('productos.index') }}" class="{{ request()->routeIs('productos.*') ? 'activo' : '' }}"><x-icono nombre="paquete" :tam="20" /> Productos</a>
                 <a href="{{ route('movimientos.index') }}" class="{{ request()->routeIs('movimientos.*') ? 'activo' : '' }}"><x-icono nombre="movimientos" :tam="20" /> Movimientos</a>
 
+                <span class="menu-seccion">Ventas</span>
+                <a href="{{ route('clientes.index') }}" class="{{ request()->routeIs('clientes.*') ? 'activo' : '' }}"><x-icono nombre="clientes" :tam="20" /> Clientes</a>
+                <a href="{{ route('presupuestos.index') }}" class="{{ request()->routeIs('presupuestos.*') ? 'activo' : '' }}"><x-icono nombre="documento" :tam="20" /> Presupuestos</a>
+                <a href="{{ route('pedidos.index') }}" class="{{ request()->routeIs('pedidos.*') ? 'activo' : '' }}"><x-icono nombre="carrito" :tam="20" /> Pedidos</a>
+
                 {{-- Los empleados no ven esta parte (y si escriben la URL, el middleware "admin" los para) --}}
                 @if ($usuario->esAdmin())
                     <span class="menu-seccion">Datos</span>

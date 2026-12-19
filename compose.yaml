@@ -30,6 +30,9 @@ services:
       - .:/var/www/html
       # vendor se queda dentro de Docker (en Windows así va mucho más rápido)
       - vendor:/var/www/html/vendor
+      # Lo que Laravel escribe en cada visita (sesiones, vistas compiladas y caché)
+      # también se queda dentro de Docker, por lo mismo
+      - framework:/var/www/html/storage/framework
     depends_on:
       db:
         condition: service_healthy
@@ -70,3 +73,4 @@ services:
 volumes:
   datos:
   vendor:
+  framework:

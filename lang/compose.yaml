@@ -1,0 +1,76 @@
+# ==========================================================
+#  StockPyme con Docker
+#
+#  Arrancar:   docker compose up
+#    - App:        http://localhost:8000
+#    - phpMyAdmin: http://localhost:8080
+#  Parar:      Ctrl + C   (o docker compose down)
+#  Empezar de cero (borra la base de datos): docker compose down -v
+# ==========================================================
+name: stockpyme
+
+services:
+
+  # La aplicación: PHP 8.4 + Apache (ver Dockerfile)
+  app:
+    build: .
+    ports:
+      - "8000:80"
+    environment:
+      TZ: Europe/Madrid
+      # Estos valores mandan sobre los del .env
+      DB_CONNECTION: mariadb
+      DB_HOST: db
+      DB_PORT: 3306
+      DB_DATABASE: stockpyme
+      DB_USERNAME: stockpyme
+      DB_PASSWORD: stockpyme
+    volumes:
+      # Tu carpeta dentro del contenedor: si cambias el código, se ve al momento
+      - .:/var/www/html
+      # vendor se queda dentro de Docker (en Windows así va mucho más rápido)
+      - vendor:/var/www/html/vendor
+      # Lo que Laravel escribe en cada visita (sesiones, vistas compiladas y caché)
+      # también se queda dentro de Docker, por lo mismo
+      - framework:/var/www/html/storage/framework
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # Base de datos MariaDB (la misma que trae XAMPP, pero más nueva)
+  db:
+    image: mariadb:11.4
+    environment:
+      TZ: Europe/Madrid
+      MARIADB_DATABASE: stockpyme
+      MARIADB_USER: stockpyme
+      MARIADB_PASSWORD: stockpyme
+      MARIADB_ROOT_PASSWORD: root
+    volumes:
+      # Los datos se guardan aquí y no se pierden al parar
+      - datos:/var/lib/mysql
+    healthcheck:
+      # La app espera a que la base de datos esté lista
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 5s
+      timeout: 5s
+      retries: 20
+      start_period: 10s
+
+  # phpMyAdmin para ver las tablas (entra solo con el usuario stockpyme)
+  phpmyadmin:
+    image: phpmyadmin:5
+    ports:
+      - "8080:80"
+    environment:
+      PMA_HOST: db
+      PMA_USER: stockpyme
+      PMA_PASSWORD: stockpyme
+    depends_on:
+      db:
+        condition: service_healthy
+
+volumes:
+  datos:
+  vendor:
+  framework:
