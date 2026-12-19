@@ -1,21 +1,37 @@
 # StockPyme · versión Laravel
 
+[![Ver la demo](https://img.shields.io/badge/Ver%20la%20demo-online-2563EB?style=for-the-badge)](https://stockpyme-laravel.onrender.com)
 ![Tests](https://github.com/carlosage-dev/stockpyme-laravel/actions/workflows/tests.yml/badge.svg)
 
 Aplicación web para que una pequeña empresa lleve su **almacén, ventas y compras**: productos con stock mínimo, movimientos de entrada y salida, presupuestos, pedidos, facturas en PDF e informes.
 
 Es la versión en **Laravel** de [StockPyme](https://github.com/carlosage-dev/stockpyme), que hice primero en PHP sin framework. Aquí el framework se encarga del login, las rutas, la validación y la base de datos, y el código queda más corto y más fácil de leer.
 
-> 🚧 **En construcción: fase 5 de 6.** La aplicación ya está completa: login, roles, usuarios, inventario (productos con foto, movimientos e importar/exportar Excel), ventas (clientes, presupuestos, pedidos y facturas con su PDF), compras (proveedores, pedidos a proveedor y recepción de mercancía) e informes con gráficos. Falta la demo online.
+![Inicio de StockPyme](docs/capturas/02-inicio.png)
 
-| Fase | Qué incluye | Estado |
-|---|---|---|
-| 1 | Docker, base de datos (15 tablas), datos de prueba, login, roles y usuarios | ✅ |
-| 2 | Inventario: productos con foto, movimientos, importar y exportar Excel | ✅ |
-| 3 | Ventas: clientes, presupuestos, pedidos y PDF | ✅ |
-| 4 | Compras: proveedores, pedidos a proveedor y recepciones | ✅ |
-| 5 | Facturas e informes con gráficos | ✅ |
-| 6 | Demo online | ⏳ |
+---
+
+## Demo online
+
+**👉 [stockpyme-laravel.onrender.com](https://stockpyme-laravel.onrender.com)**
+
+- En el login hay dos botones para entrar con un clic: **Administrador** o **Empleado**.
+- Puedes cambiar lo que quieras. La demo **se reinicia sola** cuando lleva un rato sin visitas y los datos vuelven a empezar.
+- Está en el plan gratuito de [Render](https://render.com): si nadie la ha abierto en los últimos 15 minutos, **la primera visita tarda alrededor de 1 minuto** en arrancar.
+- Los dos usuarios de prueba no se pueden cambiar ni borrar (así el siguiente visitante siempre puede entrar). Si quieres probar la gestión de usuarios, crea uno nuevo.
+
+---
+
+## Capturas
+
+| | |
+|---|---|
+| ![Login con los usuarios de prueba](docs/capturas/01-login.png) **Login** con los usuarios de prueba | ![Productos](docs/capturas/03-productos.png) **Productos**: stock, mínimo y aviso para pedir al proveedor |
+| ![Importar Excel](docs/capturas/04-importar-excel.png) **Importar Excel**: se corrigen las filas con errores antes de guardar | ![Editor de presupuestos](docs/capturas/05-editor-presupuesto.png) **Editor** de presupuestos y pedidos |
+| ![Pedido servido](docs/capturas/06-pedido-servido.png) **Pedido** servido y facturado | ![Recepción de una compra](docs/capturas/07-recepcion-compra.png) **Recepción** de un pedido a proveedor |
+| ![Facturas](docs/capturas/08-facturas.png) **Facturas**: pendientes, vencidas y cobradas | ![PDF de una factura](docs/capturas/09-pdf-factura.png) **PDF** de una factura con el IVA desglosado |
+
+![Informes con gráficos](docs/capturas/10-informes.png)
 
 ---
 
@@ -77,6 +93,13 @@ docker compose exec app php artisan db:seed --class=EjemplosSeeder   # añadir s
 - **PDF** con [laravel-dompdf](https://github.com/barryvdh/laravel-dompdf) a partir de una vista Blade. El de la factura desglosa el IVA por tipo y lleva la forma de pago (con el IBAN si es por transferencia). Los datos de la empresa (ficticia) que salen en él están en `config/empresa.php`.
 - **Tests** con PHPUnit sobre SQLite en memoria (nunca tocan tus datos). GitHub los pasa solo en cada commit.
 - **Docker**: imagen oficial `php:8.4-apache` + MariaDB + phpMyAdmin. Al arrancar crea el `.env`, las tablas y los datos de prueba.
+- **Demo online** en Render con la misma imagen de Docker, pero con **SQLite** dentro del contenedor (Render no tiene MySQL gratis). Al arrancar borra todo y vuelve a cargar los datos de prueba y de ejemplo. Laravel se fía del proxy de Render (`trustProxies`) para que los enlaces vayan por https.
+
+### Las tablas
+
+Son las mismas 15 tablas (y 25 claves ajenas) que en la versión PHP. Aquí las crean las migraciones de `database/migrations`, y los `id` son `BIGINT`, que es lo que usa Laravel.
+
+![Modelo relacional](docs/modelo-relacional.png)
 
 ### Dónde está cada cosa
 
@@ -96,6 +119,41 @@ docker compose exec app php artisan db:seed --class=EjemplosSeeder   # añadir s
 | `tests` | Los tests |
 | `ejemplos/` | Excel de prueba para el importador |
 | `docker/` y `compose.yaml` | La configuración de Docker |
+| `docs/` | Las capturas y el diagrama de las tablas |
+
+---
+
+## Publicar tu propia demo en Render (gratis)
+
+1. Crea una cuenta en [Render](https://render.com) con tu GitHub.
+2. **New → Web Service**, elige el repositorio, **Language: Docker** y el plan **Free**.
+3. Añade estas variables de entorno:
+
+| Variable | Valor | Para qué |
+|---|---|---|
+| `PORT` | `80` | Render manda las visitas al puerto 80, que es donde escucha Apache |
+| `DB_CONNECTION` | `sqlite` | Base de datos en un archivo dentro del contenedor |
+| `DEMO_REINICIAR` | `true` | Al arrancar borra todo y carga los datos de prueba; enseña el aviso de demo |
+| `APP_ENV` | `production` | Modo producción |
+| `APP_DEBUG` | `false` | Si algo falla, no enseña el código ni los datos internos |
+| `TZ` | `Europe/Madrid` | Hora de España |
+
+4. **Deploy**. Cada vez que hagas `git push`, Render vuelve a publicar la aplicación solo.
+
+---
+
+## Cómo se hizo
+
+Paso a paso, en 6 fases, pasando cada parte de la versión PHP a Laravel:
+
+| Fase | Qué incluye |
+|---|---|
+| 1 | Docker, base de datos (15 tablas), datos de prueba, login, roles y usuarios |
+| 2 | Inventario: productos con foto, movimientos, importar y exportar Excel |
+| 3 | Ventas: clientes, presupuestos, pedidos y PDF |
+| 4 | Compras: proveedores, pedidos a proveedor y recepciones |
+| 5 | Facturas e informes con gráficos |
+| 6 | Demo online en Render |
 
 ---
 

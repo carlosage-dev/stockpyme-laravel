@@ -34,8 +34,13 @@ if [ "$DB_CONNECTION" = "sqlite" ]; then
 fi
 
 if [ "$DEMO_REINICIAR" = "true" ]; then
-    # Demo online: se borra todo y se cargan los datos de prueba al arrancar
+    # Demo online (Render): se borra todo y se cargan los datos de prueba y los de ejemplo al arrancar
     php artisan migrate:fresh --seed --force
+    # Los errores van a la salida del contenedor: así se ven en la pestaña Logs de Render
+    export LOG_CHANNEL=stderr
+    # Guarda la configuración, las rutas y las vistas ya preparadas: cada visita va más rápida
+    # (el plan gratis de Render tiene muy poca CPU)
+    php artisan optimize
 else
     # Crea las tablas que falten y, si no hay usuarios, carga los datos de prueba
     php artisan app:preparar-bd

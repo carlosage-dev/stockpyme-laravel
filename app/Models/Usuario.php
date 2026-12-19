@@ -36,6 +36,16 @@ class Usuario extends Authenticatable
         return ['fecha_alta' => 'datetime'];
     }
 
+    // Usuarios de prueba: los crea UsuariosSeeder y salen en el login en modo demo
+    const EMAILS_DEMO = ['admin@stockpyme.test', 'empleado@stockpyme.test'];
+
+    // En la DEMO ONLINE los usuarios de prueba no se pueden cambiar ni borrar:
+    // si un visitante les cambiara la contraseña, el siguiente ya no podría entrar
+    public function estaProtegidoEnLaDemo(): bool
+    {
+        return config('app.demo_online') && in_array($this->email, self::EMAILS_DEMO);
+    }
+
     public function esAdmin(): bool
     {
         return $this->rol === 'admin';

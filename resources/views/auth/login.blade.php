@@ -81,6 +81,9 @@
                             </form>
                         </div>
                         <small class="texto-gris">admin@stockpyme.test y empleado@stockpyme.test · contraseña demo1234</small>
+                        @if (config('app.demo_online'))
+                            <small class="texto-gris">Es una demo: cambia lo que quieras. Cuando lleva un rato sin visitas, se reinicia y los datos vuelven a empezar.</small>
+                        @endif
                     </div>
                 </div>
             @endif

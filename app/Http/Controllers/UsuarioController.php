@@ -47,12 +47,18 @@ class UsuarioController extends Controller
     // "Usuario $usuario": Laravel busca solo el usuario con el id de la URL (si no existe, página 404)
     public function edit(Usuario $usuario)
     {
+        if ($usuario->estaProtegidoEnLaDemo()) {
+            return $this->protegidoEnLaDemo();
+        }
         return view('usuarios.formulario', compact('usuario'));
     }
 
     // PUT /usuarios/{usuario} -> guardar los cambios
     public function update(Request $request, Usuario $usuario)
     {
+        if ($usuario->estaProtegidoEnLaDemo()) {
+            return $this->protegidoEnLaDemo();
+        }
         $datos = $this->validar($request, $usuario);
 
         // Nadie se cambia el rol a sí mismo (si se quitara el de administrador, se quedaría fuera de esta pantalla)
@@ -125,6 +131,9 @@ class UsuarioController extends Controller
 
     private function motivoParaNoBorrar(Request $request, Usuario $usuario): ?string
     {
+        if ($usuario->estaProtegidoEnLaDemo()) {
+            return 'En la demo los usuarios de prueba no se pueden borrar. Crea uno nuevo y prueba con él.';
+        }
         if ($usuario->is($request->user())) {
             return 'No puedes borrarte a ti mismo.';
         }
@@ -132,5 +141,11 @@ class UsuarioController extends Controller
             return 'Es el único administrador: no se puede borrar.';
         }
         return null;
+    }
+
+    private function protegidoEnLaDemo()
+    {
+        return redirect()->route('usuarios.index')
+            ->withErrors(['usuario' => 'En la demo los usuarios de prueba no se pueden cambiar. Crea uno nuevo y prueba con él.']);
     }
 }

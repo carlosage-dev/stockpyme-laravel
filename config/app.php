@@ -18,6 +18,10 @@ return [
     // MODO DEMO (StockPyme): en el login se enseñan los usuarios de prueba para poder entrar de una vez
     'demo' => (bool) env('APP_DEMO', false),
 
+    // DEMO ONLINE (Render): DEMO_REINICIAR=true hace que la base de datos empiece de cero cada vez que arranca
+    // (ver docker/arrancar.sh). La app enseña un aviso y protege los usuarios de prueba
+    'demo_online' => (bool) env('DEMO_REINICIAR', false),
+
     /*
     |--------------------------------------------------------------------------
     | Application Environment

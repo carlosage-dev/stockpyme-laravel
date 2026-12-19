@@ -54,13 +54,19 @@
                     <td class="texto-gris">{{ $usu->fecha_alta->format('d/m/Y') }}</td>
                     <td>
                         <div class="acciones">
-                            <a href="{{ route('usuarios.edit', $usu) }}" class="boton boton-claro boton-pequeno"><x-icono nombre="editar" :tam="15" /> Editar</a>
-                            @if (! $usu->is(auth()->user()))
-                                <a href="{{ route('usuarios.borrar', $usu) }}" class="boton-icono peligro"
-                                   title="Borrar" aria-label="Borrar a {{ $usu->nombre }}"><x-icono nombre="borrar" :tam="16" /></a>
-                            @else
-                                <!-- Hueco del mismo tamaño para que los botones de todas las filas queden alineados -->
+                            @if ($usu->estaProtegidoEnLaDemo())
+                                {{-- Demo online: los usuarios de prueba no se tocan (ver Usuario::estaProtegidoEnLaDemo) --}}
+                                <span class="etiqueta-libre" title="En la demo no se pueden cambiar ni borrar">Usuario de prueba</span>
                                 <span class="boton-icono hueco" aria-hidden="true"></span>
+                            @else
+                                <a href="{{ route('usuarios.edit', $usu) }}" class="boton boton-claro boton-pequeno"><x-icono nombre="editar" :tam="15" /> Editar</a>
+                                @if (! $usu->is(auth()->user()))
+                                    <a href="{{ route('usuarios.borrar', $usu) }}" class="boton-icono peligro"
+                                       title="Borrar" aria-label="Borrar a {{ $usu->nombre }}"><x-icono nombre="borrar" :tam="16" /></a>
+                                @else
+                                    <!-- Hueco del mismo tamaño para que los botones de todas las filas queden alineados -->
+                                    <span class="boton-icono hueco" aria-hidden="true"></span>
+                                @endif
                             @endif
                         </div>
                     </td>

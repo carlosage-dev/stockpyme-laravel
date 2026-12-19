@@ -29,7 +29,12 @@
                 <span class="marca-logo"><x-icono nombre="paquete" :tam="22" /></span>
                 <span>
                     <span class="marca-nombre">StockPyme</span>
-                    <span class="marca-lema">Gestión de stock</span>
+                    {{-- Demo online (Render): avisa de que los datos se reinician solos --}}
+                    @if (config('app.demo_online'))
+                        <span class="marca-lema marca-demo">Demo · se reinicia sola</span>
+                    @else
+                        <span class="marca-lema">Gestión de stock</span>
+                    @endif
                 </span>
             </a>
 
@@ -80,7 +85,12 @@
         <!-- ===================== CONTENIDO DE LA PÁGINA ===================== -->
         <main class="principal">
             @yield('contenido')
-            <footer class="pie">StockPyme · Carlos Alberto García Espinoza · {{ date('Y') }}</footer>
+            <footer class="pie">
+                StockPyme · Carlos Alberto García Espinoza · {{ date('Y') }}
+                @if (config('app.demo_online'))
+                    <br>Es una demo: cambia lo que quieras. Cuando lleva un rato sin visitas, se reinicia y los datos vuelven a empezar.
+                @endif
+            </footer>
         </main>
     </div>
 @else

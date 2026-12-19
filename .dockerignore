@@ -10,3 +10,6 @@ storage/framework/views/*
 storage/framework/cache/data/*
 database/*.sqlite
 .phpunit.result.cache
+
+# Capturas y diagrama del README: no hacen falta para que funcione la app
+docs
