@@ -1,0 +1,61 @@
+<?php
+
+// Mensajes de error de la validación en español.
+// :attribute se cambia por el nombre del campo (ver "attributes" al final), :min, :max... por el valor de la regla.
+return [
+    'accepted' => 'Tienes que aceptar :attribute.',
+    'after_or_equal' => ':Attribute debe ser una fecha igual o posterior a :date.',
+    'before_or_equal' => ':Attribute debe ser una fecha igual o anterior a :date.',
+    'between' => [
+        'numeric' => ':Attribute debe estar entre :min y :max.',
+        'string' => ':Attribute debe tener entre :min y :max caracteres.',
+    ],
+    'boolean' => ':Attribute debe ser sí o no.',
+    'confirmed' => 'Las dos contraseñas no coinciden.',
+    'date' => ':Attribute no es una fecha válida.',
+    'decimal' => ':Attribute debe tener :decimal decimales.',
+    'different' => ':Attribute y :other deben ser distintos.',
+    'email' => ':Attribute no es un email válido.',
+    'exists' => ':Attribute no existe.',
+    'file' => ':Attribute debe ser un archivo.',
+    'gt' => [
+        'numeric' => ':Attribute debe ser mayor que :value.',
+    ],
+    'gte' => [
+        'numeric' => ':Attribute debe ser mayor o igual que :value.',
+    ],
+    'image' => ':Attribute debe ser una imagen.',
+    'in' => 'Elige un valor válido para :attribute.',
+    'integer' => ':Attribute debe ser un número entero.',
+    'max' => [
+        'file' => ':Attribute no puede pesar más de :max KB.',
+        'numeric' => ':Attribute no puede ser mayor que :max.',
+        'string' => ':Attribute no puede tener más de :max caracteres.',
+    ],
+    'mimes' => ':Attribute debe ser un archivo de tipo: :values.',
+    'min' => [
+        'numeric' => ':Attribute debe ser al menos :min.',
+        'string' => ':Attribute debe tener al menos :min caracteres.',
+    ],
+    'numeric' => ':Attribute debe ser un número.',
+    'required' => ':Attribute es obligatorio.',
+    'required_if' => ':Attribute es obligatorio cuando :other es :value.',
+    'string' => ':Attribute debe ser un texto.',
+    'unique' => ':Attribute ya está en uso.',
+    'uploaded' => ':Attribute no se ha podido subir.',
+
+    // Mensajes propios para un campo y una regla concretos
+    'custom' => [
+        'email' => [
+            'unique' => 'Ya hay un usuario con ese email.',
+        ],
+    ],
+
+    // Nombre de cada campo en los mensajes (en vez del name="..." del formulario)
+    'attributes' => [
+        'nombre' => 'el nombre',
+        'email' => 'el email',
+        'password' => 'la contraseña',
+        'rol' => 'el rol',
+    ],
+];

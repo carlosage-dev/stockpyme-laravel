@@ -1,0 +1,12 @@
+# Lo que NO se mete en la imagen de Docker
+.git
+.github
+.env
+vendor
+node_modules
+storage/logs/*.log
+storage/framework/sessions/*
+storage/framework/views/*
+storage/framework/cache/data/*
+database/*.sqlite
+.phpunit.result.cache

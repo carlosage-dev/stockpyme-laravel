@@ -1,0 +1,82 @@
+# StockPyme · versión Laravel
+
+![Tests](https://github.com/carlosage-dev/stockpyme-laravel/actions/workflows/tests.yml/badge.svg)
+
+Aplicación web para que una pequeña empresa lleve su **almacén, ventas y compras**: productos con stock mínimo, movimientos de entrada y salida, presupuestos, pedidos, facturas en PDF e informes.
+
+Es la versión en **Laravel** de [StockPyme](https://github.com/carlosage-dev/stockpyme), que hice primero en PHP sin framework. Aquí el framework se encarga del login, las rutas, la validación y la base de datos, y el código queda más corto y más fácil de leer.
+
+> 🚧 **En construcción: fase 1 de 6.** Ya funcionan el login, los roles y la gestión de usuarios. El resto de apartados se van pasando fase a fase.
+
+| Fase | Qué incluye | Estado |
+|---|---|---|
+| 1 | Docker, base de datos (15 tablas), datos de prueba, login, roles y usuarios | ✅ |
+| 2 | Inventario: productos con foto, movimientos, importar y exportar Excel | ⏳ |
+| 3 | Ventas: clientes, presupuestos, pedidos y PDF | ⏳ |
+| 4 | Compras: proveedores, pedidos a proveedor y recepciones | ⏳ |
+| 5 | Facturas e informes con gráficos | ⏳ |
+| 6 | Demo online | ⏳ |
+
+---
+
+## Probarla con Docker (sin instalar PHP ni MySQL)
+
+Solo necesitas [Docker Desktop](https://www.docker.com/products/docker-desktop/) abierto.
+
+```bash
+git clone https://github.com/carlosage-dev/stockpyme-laravel.git
+cd stockpyme-laravel
+docker compose up
+```
+
+La primera vez tarda unos minutos (descarga PHP, MariaDB y los paquetes). Cuando salga `StockPyme listo`, abre:
+
+| Qué | Dirección |
+|---|---|
+| La aplicación | http://localhost:8000 |
+| phpMyAdmin (ver las tablas) | http://localhost:8080 |
+
+En la pantalla de login hay dos botones para entrar con un clic:
+
+| Usuario | Email | Contraseña | Qué puede hacer |
+|---|---|---|---|
+| Administrador | admin@stockpyme.test | demo1234 | Todo |
+| Empleado | empleado@stockpyme.test | demo1234 | No ve precios de compra, no toca productos ni compras, no gestiona usuarios |
+
+### Comandos útiles
+
+```bash
+docker compose up -d                                       # arrancar en segundo plano
+docker compose down                                        # parar (los datos se guardan)
+docker compose down -v                                     # parar y BORRAR la base de datos (vuelve a los datos de prueba)
+docker compose exec app php artisan test                   # pasar los tests
+docker compose exec app php artisan migrate:fresh --seed   # rehacer las tablas con los datos de prueba
+```
+
+---
+
+## Cómo está hecha
+
+- **Laravel 13** con **PHP 8.4**, vistas **Blade** y CSS propio (sin frameworks de CSS ni de JavaScript).
+- **MariaDB 11.4** en Docker. Las 15 tablas se crean con **migraciones** y se rellenan con **seeders**.
+- **Login propio** con `Auth::attempt`, máximo 5 intentos por minuto y dos roles (administrador y empleado) con un middleware `admin`.
+- **Tests** con PHPUnit sobre SQLite en memoria (nunca tocan tus datos). GitHub los pasa solo en cada commit.
+- **Docker**: imagen oficial `php:8.4-apache` + MariaDB + phpMyAdmin. Al arrancar crea el `.env`, las tablas y los datos de prueba.
+
+### Dónde está cada cosa
+
+| Carpeta | Qué hay |
+|---|---|
+| `routes/web.php` | Todas las direcciones de la aplicación |
+| `app/Http/Controllers` | Lo que hace cada página |
+| `app/Models` | Una clase por tabla, con sus relaciones |
+| `database/migrations` | Cómo se crea cada tabla |
+| `database/seeders` | Los datos de prueba |
+| `resources/views` | Las páginas (Blade) |
+| `public/css/estilos.css` | El diseño |
+| `tests` | Los tests |
+| `docker/` y `compose.yaml` | La configuración de Docker |
+
+---
+
+Hecho por **Carlos Alberto García Espinoza** · 2.º DAW · 2026
